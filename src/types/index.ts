@@ -67,4 +67,53 @@ export interface UserSettings {
   semesterEnd?: Date;
   theme: 'light' | 'dark' | 'auto';
   defaultStudyDuration: number; // in minutes
+  defaultCurrency?: string;
+}
+
+export type TransactionType = 'income' | 'expense';
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+export type PaymentMethod = 'cash' | 'bank_transfer' | 'mobile_money' | 'card' | 'other';
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  currency: string;
+  category: string;
+  description: string;
+  date: Date;
+  paymentMethod: PaymentMethod;
+  recurring?: {
+    frequency: RecurrenceFrequency;
+    endDate?: Date;
+  };
+  receiptUrl?: string;
+  tags?: string[];
+  splitWith?: string[];
+}
+
+export interface BudgetCategory {
+  budgeted: number;
+  spent: number;
+  percentage: number;
+}
+
+export interface MonthlyBudget {
+  id: string;
+  month: Date;
+  categories: Record<string, BudgetCategory>;
+  totalIncome: number;
+  totalExpenses: number;
+  netSavings: number;
+}
+
+export interface FinancialGoal {
+  id: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline: Date;
+  priority: Priority;
+  category: string;
+  description?: string;
 }

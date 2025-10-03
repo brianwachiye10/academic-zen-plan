@@ -1,4 +1,4 @@
-import { Course, Assignment, CalendarEvent, StudySession, UserSettings } from '@/types';
+import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal } from '@/types';
 
 const STORAGE_KEYS = {
   COURSES: 'academic_courses',
@@ -6,6 +6,9 @@ const STORAGE_KEYS = {
   EVENTS: 'academic_events',
   STUDY_SESSIONS: 'academic_study_sessions',
   SETTINGS: 'academic_settings',
+  TRANSACTIONS: 'academic_transactions',
+  BUDGETS: 'academic_budgets',
+  FINANCIAL_GOALS: 'academic_financial_goals',
 };
 
 // Generic storage helpers with type safety
@@ -95,4 +98,47 @@ export function getSettings(): UserSettings {
 
 export function saveSettings(settings: UserSettings): void {
   saveToStorage(STORAGE_KEYS.SETTINGS, settings);
+}
+
+// Transactions
+export function getTransactions(): Transaction[] {
+  const transactions = getFromStorage<Transaction[]>(STORAGE_KEYS.TRANSACTIONS, []);
+  return transactions.map(t => ({
+    ...t,
+    date: new Date(t.date),
+    recurring: t.recurring?.endDate ? {
+      ...t.recurring,
+      endDate: new Date(t.recurring.endDate)
+    } : t.recurring
+  }));
+}
+
+export function saveTransactions(transactions: Transaction[]): void {
+  saveToStorage(STORAGE_KEYS.TRANSACTIONS, transactions);
+}
+
+// Budgets
+export function getBudgets(): MonthlyBudget[] {
+  const budgets = getFromStorage<MonthlyBudget[]>(STORAGE_KEYS.BUDGETS, []);
+  return budgets.map(b => ({
+    ...b,
+    month: new Date(b.month)
+  }));
+}
+
+export function saveBudgets(budgets: MonthlyBudget[]): void {
+  saveToStorage(STORAGE_KEYS.BUDGETS, budgets);
+}
+
+// Financial Goals
+export function getFinancialGoals(): FinancialGoal[] {
+  const goals = getFromStorage<FinancialGoal[]>(STORAGE_KEYS.FINANCIAL_GOALS, []);
+  return goals.map(g => ({
+    ...g,
+    deadline: new Date(g.deadline)
+  }));
+}
+
+export function saveFinancialGoals(goals: FinancialGoal[]): void {
+  saveToStorage(STORAGE_KEYS.FINANCIAL_GOALS, goals);
 }

@@ -8,7 +8,8 @@ import {
   Timer, 
   Settings,
   Menu,
-  X
+  X,
+  Wallet
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,7 @@ const navItems = [
   { icon: BookOpen, label: 'Courses', path: '/courses' },
   { icon: ClipboardList, label: 'Assignments', path: '/assignments' },
   { icon: Timer, label: 'Study Timer', path: '/study' },
+  { icon: Wallet, label: 'Budget', path: '/budget' },
   { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 

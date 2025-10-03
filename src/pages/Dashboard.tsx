@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { format, startOfWeek, addDays, isToday, isBefore, startOfDay } from 'date-fns';
-import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp } from 'lucide-react';
+import { format, startOfWeek, addDays, isToday, isBefore, startOfDay, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp, Wallet } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCourses, getAssignments, getEvents } from '@/lib/storage';
+import { getCourses, getAssignments, getEvents, getTransactions, getBudgets } from '@/lib/storage';
 import { Course, Assignment, CalendarEvent } from '@/types';
 import { Link } from 'react-router-dom';
 
@@ -19,6 +19,29 @@ export default function Dashboard() {
     setAssignments(getAssignments());
     setEvents(getEvents());
   }, []);
+
+  const monthStart = startOfMonth(today);
+  const monthEnd = endOfMonth(today);
+
+  const transactions = getTransactions();
+  const monthTransactions = transactions.filter(t =>
+    isWithinInterval(new Date(t.date), { start: monthStart, end: monthEnd })
+  );
+
+  const totalIncome = monthTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalExpenses = monthTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const netSavings = totalIncome - totalExpenses;
+
+  const budgets = getBudgets();
+  const currentBudget = budgets.find(b => 
+    format(new Date(b.month), 'yyyy-MM') === format(today, 'yyyy-MM')
+  );
 
   // Get today's events
   const todayEvents = events.filter(event => 
@@ -225,7 +248,7 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <Card className="p-6">
         <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <Link to="/calendar">
             <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
               <CalendarIcon size={24} />
@@ -250,8 +273,71 @@ export default function Dashboard() {
               <span>Start Timer</span>
             </Button>
           </Link>
+          <Link to="/budget">
+            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
+              <Wallet size={24} />
+              <span>Budget</span>
+            </Button>
+          </Link>
         </div>
       </Card>
+
+      {/* Budget Summary */}
+      {monthTransactions.length > 0 && (
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-semibold flex items-center gap-2">
+              <Wallet size={24} className="text-primary" />
+              Budget This Month
+            </h2>
+            <Link to="/budget">
+              <Button variant="outline" size="sm">View Details</Button>
+            </Link>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Income</p>
+              <p className="text-2xl font-bold text-success">${totalIncome.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Expenses</p>
+              <p className="text-2xl font-bold text-destructive">${totalExpenses.toFixed(2)}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Net Savings</p>
+              <p className={`text-2xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
+                ${Math.abs(netSavings).toFixed(2)}
+              </p>
+            </div>
+          </div>
+
+          {currentBudget && (
+            <div className="mt-4 pt-4 border-t border-border">
+              <p className="text-sm text-muted-foreground mb-2">Budget Status</p>
+              <div className="flex items-center gap-2">
+                {Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0) > 0 ? (
+                  <>
+                    <div className="flex-1 bg-muted rounded-full h-3 overflow-hidden">
+                      <div
+                        className="h-full bg-primary transition-all"
+                        style={{ 
+                          width: `${Math.min((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100, 100)}%` 
+                        }}
+                      />
+                    </div>
+                    <span className="text-sm font-medium">
+                      {((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100).toFixed(1)}%
+                    </span>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">No budget set</p>
+                )}
+              </div>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
