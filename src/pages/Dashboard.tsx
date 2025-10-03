@@ -1,0 +1,257 @@
+import { useEffect, useState } from 'react';
+import { format, startOfWeek, addDays, isToday, isBefore, startOfDay } from 'date-fns';
+import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { getCourses, getAssignments, getEvents } from '@/lib/storage';
+import { Course, Assignment, CalendarEvent } from '@/types';
+import { Link } from 'react-router-dom';
+
+export default function Dashboard() {
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const today = new Date();
+
+  useEffect(() => {
+    setCourses(getCourses());
+    setAssignments(getAssignments());
+    setEvents(getEvents());
+  }, []);
+
+  // Get today's events
+  const todayEvents = events.filter(event => 
+    isToday(new Date(event.startDate)) && event.status === 'upcoming'
+  ).sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+
+  // Get upcoming assignments (next 7 days)
+  const upcomingAssignments = assignments
+    .filter(a => {
+      const dueDate = new Date(a.dueDate);
+      return dueDate >= startOfDay(today) && a.status !== 'graded';
+    })
+    .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+    .slice(0, 5);
+
+  // Get overdue assignments
+  const overdueCount = assignments.filter(a => 
+    isBefore(new Date(a.dueDate), startOfDay(today)) && a.status !== 'graded'
+  ).length;
+
+  // This week's schedule
+  const weekStart = startOfWeek(today);
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+  const getPriorityColor = (priority: string) => {
+    switch (priority) {
+      case 'urgent': return 'bg-destructive text-destructive-foreground';
+      case 'high': return 'bg-warning text-warning-foreground';
+      case 'medium': return 'bg-primary text-primary-foreground';
+      default: return 'bg-muted text-muted-foreground';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'graded': return 'bg-success text-success-foreground';
+      case 'submitted': return 'bg-primary text-primary-foreground';
+      case 'in_progress': return 'bg-warning text-warning-foreground';
+      default: return 'bg-muted text-muted-foreground';
+    }
+  };
+
+  return (
+    <div className="space-y-8 animate-fade-in">
+      {/* Header */}
+      <div>
+        <h1 className="text-4xl font-bold mb-2">Welcome back!</h1>
+        <p className="text-muted-foreground text-lg">
+          {format(today, 'EEEE, MMMM d, yyyy')}
+        </p>
+      </div>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card className="p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Total Courses</p>
+              <p className="text-3xl font-bold">{courses.length}</p>
+            </div>
+            <BookOpen className="text-primary" size={32} />
+          </div>
+        </Card>
+
+        <Card className="p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Active Assignments</p>
+              <p className="text-3xl font-bold">{upcomingAssignments.length}</p>
+            </div>
+            <ClipboardCheck className="text-accent" size={32} />
+          </div>
+        </Card>
+
+        <Card className="p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Today's Events</p>
+              <p className="text-3xl font-bold">{todayEvents.length}</p>
+            </div>
+            <CalendarIcon className="text-success" size={32} />
+          </div>
+        </Card>
+
+        <Card className="p-6 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-muted-foreground mb-1">Overdue Tasks</p>
+              <p className="text-3xl font-bold text-destructive">{overdueCount}</p>
+            </div>
+            <Clock className="text-destructive" size={32} />
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Today's Schedule */}
+        <Card className="lg:col-span-2 p-6">
+          <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+            <Clock size={24} className="text-primary" />
+            Today's Schedule
+          </h2>
+          
+          {todayEvents.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">
+              <CalendarIcon size={48} className="mx-auto mb-3 opacity-50" />
+              <p>No events scheduled for today</p>
+              <Link to="/calendar">
+                <Button variant="outline" className="mt-4">
+                  Add Event
+                </Button>
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {todayEvents.map((event) => {
+                const course = courses.find(c => c.id === event.courseId);
+                return (
+                  <div
+                    key={event.id}
+                    className="flex items-center gap-4 p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="text-center min-w-[60px]">
+                      <p className="text-sm font-medium">
+                        {format(new Date(event.startDate), 'HH:mm')}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(new Date(event.endDate), 'HH:mm')}
+                      </p>
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{event.title}</h3>
+                      {course && (
+                        <p className="text-sm text-muted-foreground">{course.code}</p>
+                      )}
+                      {event.location && (
+                        <p className="text-xs text-muted-foreground mt-1">📍 {event.location}</p>
+                      )}
+                    </div>
+                    <Badge className={getPriorityColor(event.priority)}>
+                      {event.priority}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+
+        {/* Upcoming Assignments */}
+        <Card className="p-6">
+          <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+            <TrendingUp size={24} className="text-accent" />
+            Upcoming
+          </h2>
+          
+          {upcomingAssignments.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <ClipboardCheck size={40} className="mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No upcoming assignments</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {upcomingAssignments.map((assignment) => {
+                const course = courses.find(c => c.id === assignment.courseId);
+                const daysUntil = Math.ceil(
+                  (new Date(assignment.dueDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                );
+                
+                return (
+                  <div
+                    key={assignment.id}
+                    className="p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <h3 className="font-medium text-sm">{assignment.title}</h3>
+                      <Badge className={getStatusColor(assignment.status)} variant="outline">
+                        {assignment.status.replace('_', ' ')}
+                      </Badge>
+                    </div>
+                    {course && (
+                      <p className="text-xs text-muted-foreground mb-1">{course.code}</p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Due: {format(new Date(assignment.dueDate), 'MMM d, HH:mm')} 
+                      <span className="ml-2 text-warning">
+                        ({daysUntil === 0 ? 'Today' : `${daysUntil}d`})
+                      </span>
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          
+          <Link to="/assignments">
+            <Button variant="outline" className="w-full mt-4">
+              View All Assignments
+            </Button>
+          </Link>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
+      <Card className="p-6">
+        <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Link to="/calendar">
+            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
+              <CalendarIcon size={24} />
+              <span>Add Event</span>
+            </Button>
+          </Link>
+          <Link to="/courses">
+            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
+              <BookOpen size={24} />
+              <span>New Course</span>
+            </Button>
+          </Link>
+          <Link to="/assignments">
+            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
+              <ClipboardCheck size={24} />
+              <span>Add Assignment</span>
+            </Button>
+          </Link>
+          <Link to="/study">
+            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
+              <Clock size={24} />
+              <span>Start Timer</span>
+            </Button>
+          </Link>
+        </div>
+      </Card>
+    </div>
+  );
+}
