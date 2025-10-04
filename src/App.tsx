@@ -10,6 +10,7 @@ import Courses from "./pages/Courses";
 import Assignments from "./pages/Assignments";
 import StudyTimer from "./pages/StudyTimer";
 import Budget from "./pages/Budget";
+import StudyPlanner from "./pages/StudyPlanner";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -29,6 +30,7 @@ const App = () => (
             <Route path="/assignments" element={<Assignments />} />
             <Route path="/study" element={<StudyTimer />} />
             <Route path="/budget" element={<Budget />} />
+            <Route path="/study-planner" element={<StudyPlanner />} />
             <Route path="/settings" element={<Settings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

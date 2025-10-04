@@ -1,4 +1,4 @@
-import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal } from '@/types';
+import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog } from '@/types';
 
 const STORAGE_KEYS = {
   COURSES: 'academic_courses',
@@ -9,6 +9,9 @@ const STORAGE_KEYS = {
   TRANSACTIONS: 'academic_transactions',
   BUDGETS: 'academic_budgets',
   FINANCIAL_GOALS: 'academic_financial_goals',
+  TOPICS: 'academic_topics',
+  STUDY_PLANS: 'academic_study_plans',
+  STUDY_SESSION_LOGS: 'academic_study_session_logs',
 };
 
 // Generic storage helpers with type safety
@@ -141,4 +144,50 @@ export function getFinancialGoals(): FinancialGoal[] {
 
 export function saveFinancialGoals(goals: FinancialGoal[]): void {
   saveToStorage(STORAGE_KEYS.FINANCIAL_GOALS, goals);
+}
+
+// Topics
+export function getTopics(): Topic[] {
+  const topics = getFromStorage<Topic[]>(STORAGE_KEYS.TOPICS, []);
+  return topics.map(t => ({
+    ...t,
+    lastReviewed: t.lastReviewed ? new Date(t.lastReviewed) : undefined,
+    nextReviewDate: t.nextReviewDate ? new Date(t.nextReviewDate) : undefined,
+  }));
+}
+
+export function saveTopics(topics: Topic[]): void {
+  saveToStorage(STORAGE_KEYS.TOPICS, topics);
+}
+
+// Study Plans
+export function getStudyPlans(): StudyPlan[] {
+  const plans = getFromStorage<StudyPlan[]>(STORAGE_KEYS.STUDY_PLANS, []);
+  return plans.map(p => ({
+    ...p,
+    startDate: new Date(p.startDate),
+    endDate: new Date(p.endDate),
+    dailySchedule: p.dailySchedule.map(d => ({
+      ...d,
+      date: new Date(d.date)
+    }))
+  }));
+}
+
+export function saveStudyPlans(plans: StudyPlan[]): void {
+  saveToStorage(STORAGE_KEYS.STUDY_PLANS, plans);
+}
+
+// Study Session Logs
+export function getStudySessionLogs(): StudySessionLog[] {
+  const logs = getFromStorage<StudySessionLog[]>(STORAGE_KEYS.STUDY_SESSION_LOGS, []);
+  return logs.map(l => ({
+    ...l,
+    startTime: new Date(l.startTime),
+    endTime: new Date(l.endTime),
+  }));
+}
+
+export function saveStudySessionLogs(logs: StudySessionLog[]): void {
+  saveToStorage(STORAGE_KEYS.STUDY_SESSION_LOGS, logs);
 }

@@ -117,3 +117,54 @@ export interface FinancialGoal {
   category: string;
   description?: string;
 }
+
+// Study Plan Types
+export interface Topic {
+  id: string;
+  courseId: string;
+  name: string;
+  subtopics?: Topic[];
+  masteryLevel: number; // 0-100
+  lastReviewed?: Date;
+  reviewCount: number;
+  timeSpent: number; // minutes
+  nextReviewDate?: Date;
+  notes: string;
+  resources: string[];
+  difficulty: 'easy' | 'medium' | 'hard';
+}
+
+export interface StudyPlan {
+  id: string;
+  name: string;
+  type: 'exam_prep' | 'assignment' | 'semester_plan' | 'topic_mastery';
+  courseId: string;
+  startDate: Date;
+  endDate: Date;
+  goalDescription: string;
+  dailySchedule: DailyStudyBlock[];
+  totalEstimatedHours: number;
+  status: 'active' | 'completed' | 'paused';
+}
+
+export interface DailyStudyBlock {
+  date: Date;
+  topicId: string;
+  duration: number; // minutes
+  technique: string;
+  completed: boolean;
+}
+
+export interface StudySessionLog {
+  id: string;
+  topicId: string;
+  startTime: Date;
+  endTime: Date;
+  duration: number; // minutes
+  technique: string;
+  location?: string;
+  focusQuality: number; // 1-5
+  understandingRating: number; // 1-5
+  notes: string;
+  distractions: string[];
+}
