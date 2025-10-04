@@ -168,3 +168,48 @@ export interface StudySessionLog {
   notes: string;
   distractions: string[];
 }
+
+// Favorite Locations Types
+export interface Location {
+  id: string;
+  name: string;
+  nickname?: string;
+  type: 'on_campus' | 'off_campus' | 'home' | 'other';
+  address: string;
+  building?: string;
+  roomNumber?: string;
+  mapLink?: string;
+  operatingHours?: {
+    [key: string]: { open: string; close: string };
+  };
+  amenities: {
+    wifi: boolean;
+    wifiQuality?: number; // 1-5
+    powerOutlets: 'plentiful' | 'limited' | 'none';
+    printing: boolean;
+    whiteboard: boolean;
+    seating: 'comfortable' | 'standard' | 'basic';
+    naturalLight: boolean;
+    foodAllowed: boolean;
+  };
+  capacity: 'solo' | 'small_group' | 'large_group';
+  noiseLevel: 'silent' | 'quiet' | 'moderate' | 'noisy';
+  bestFor: string[]; // ['deep_focus', 'group_work', 'reading']
+  personalNotes: string;
+  photos: string[];
+  isFavorite: boolean;
+  rating?: number; // 1-5
+  checkInCount: number;
+  totalStudyHours: number;
+  productivityScore?: number;
+  lastVisited?: Date;
+}
+
+export interface CheckIn {
+  id: string;
+  locationId: string;
+  startTime: Date;
+  endTime?: Date;
+  studySessionId?: string;
+  notes?: string;
+}

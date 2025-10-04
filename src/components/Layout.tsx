@@ -10,7 +10,8 @@ import {
   Menu,
   X,
   Wallet,
-  Brain
+  Brain,
+  MapPin
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ const navItems = [
   { icon: Timer, label: 'Study Timer', path: '/study' },
   { icon: Wallet, label: 'Budget', path: '/budget' },
   { icon: Brain, label: 'Study Planner', path: '/study-planner' },
+  { icon: MapPin, label: 'Locations', path: '/locations' },
   { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 

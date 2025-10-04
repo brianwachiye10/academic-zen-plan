@@ -1,4 +1,4 @@
-import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog } from '@/types';
+import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog, Location, CheckIn } from '@/types';
 
 const STORAGE_KEYS = {
   COURSES: 'academic_courses',
@@ -12,6 +12,8 @@ const STORAGE_KEYS = {
   TOPICS: 'academic_topics',
   STUDY_PLANS: 'academic_study_plans',
   STUDY_SESSION_LOGS: 'academic_study_session_logs',
+  LOCATIONS: 'academic_locations',
+  CHECKINS: 'academic_checkins',
 };
 
 // Generic storage helpers with type safety
@@ -190,4 +192,31 @@ export function getStudySessionLogs(): StudySessionLog[] {
 
 export function saveStudySessionLogs(logs: StudySessionLog[]): void {
   saveToStorage(STORAGE_KEYS.STUDY_SESSION_LOGS, logs);
+}
+
+// Locations
+export function getLocations(): Location[] {
+  const locations = getFromStorage<Location[]>(STORAGE_KEYS.LOCATIONS, []);
+  return locations.map(l => ({
+    ...l,
+    lastVisited: l.lastVisited ? new Date(l.lastVisited) : undefined,
+  }));
+}
+
+export function saveLocations(locations: Location[]): void {
+  saveToStorage(STORAGE_KEYS.LOCATIONS, locations);
+}
+
+// Check-ins
+export function getCheckIns(): CheckIn[] {
+  const checkIns = getFromStorage<CheckIn[]>(STORAGE_KEYS.CHECKINS, []);
+  return checkIns.map(c => ({
+    ...c,
+    startTime: new Date(c.startTime),
+    endTime: c.endTime ? new Date(c.endTime) : undefined,
+  }));
+}
+
+export function saveCheckIns(checkIns: CheckIn[]): void {
+  saveToStorage(STORAGE_KEYS.CHECKINS, checkIns);
 }
