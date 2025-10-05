@@ -1,4 +1,4 @@
-import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog, Location, CheckIn } from '@/types';
+import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog, Location, CheckIn, TimerSession, TimerSettings } from '@/types';
 
 const STORAGE_KEYS = {
   COURSES: 'academic_courses',
@@ -14,6 +14,8 @@ const STORAGE_KEYS = {
   STUDY_SESSION_LOGS: 'academic_study_session_logs',
   LOCATIONS: 'academic_locations',
   CHECKINS: 'academic_checkins',
+  TIMER_SESSIONS: 'academic_timer_sessions',
+  TIMER_SETTINGS: 'academic_timer_settings',
 };
 
 // Generic storage helpers with type safety
@@ -219,4 +221,35 @@ export function getCheckIns(): CheckIn[] {
 
 export function saveCheckIns(checkIns: CheckIn[]): void {
   saveToStorage(STORAGE_KEYS.CHECKINS, checkIns);
+}
+
+// Timer Sessions
+export function getTimerSessions(): TimerSession[] {
+  const sessions = getFromStorage<TimerSession[]>(STORAGE_KEYS.TIMER_SESSIONS, []);
+  return sessions.map(s => ({
+    ...s,
+    startTime: new Date(s.startTime),
+    endTime: s.endTime ? new Date(s.endTime) : undefined,
+  }));
+}
+
+export function saveTimerSessions(sessions: TimerSession[]): void {
+  saveToStorage(STORAGE_KEYS.TIMER_SESSIONS, sessions);
+}
+
+// Timer Settings
+export function getTimerSettings(): TimerSettings {
+  return getFromStorage<TimerSettings>(STORAGE_KEYS.TIMER_SETTINGS, {
+    defaultMode: 'deep_focus',
+    autoStartBreaks: false,
+    autoStartPomodoros: false,
+    soundEnabled: true,
+    notificationsEnabled: true,
+    dailyGoal: 120, // 2 hours
+    customModes: [],
+  });
+}
+
+export function saveTimerSettings(settings: TimerSettings): void {
+  saveToStorage(STORAGE_KEYS.TIMER_SETTINGS, settings);
 }

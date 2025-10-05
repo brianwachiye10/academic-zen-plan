@@ -213,3 +213,45 @@ export interface CheckIn {
   studySessionId?: string;
   notes?: string;
 }
+
+// Study Timer Types
+export type FocusModeType = 'deep_focus' | 'light_study' | 'quick_review' | 'group_study' | 'creative' | 'reading';
+
+export interface FocusMode {
+  id: FocusModeType;
+  name: string;
+  description: string;
+  focusDuration: number; // minutes
+  breakDuration: number; // minutes
+  longBreakDuration: number; // minutes
+  sessionsUntilLongBreak: number;
+  color: string;
+  icon: string;
+}
+
+export interface TimerSession {
+  id: string;
+  focusMode: FocusModeType;
+  courseId?: string;
+  topicId?: string;
+  locationId?: string;
+  startTime: Date;
+  endTime?: Date;
+  plannedDuration: number; // minutes
+  actualDuration: number; // minutes
+  completed: boolean;
+  interrupted: boolean;
+  focusQuality?: number; // 1-5
+  notes?: string;
+  tags?: string[];
+}
+
+export interface TimerSettings {
+  defaultMode: FocusModeType;
+  autoStartBreaks: boolean;
+  autoStartPomodoros: boolean;
+  soundEnabled: boolean;
+  notificationsEnabled: boolean;
+  dailyGoal: number; // minutes
+  customModes: FocusMode[];
+}
