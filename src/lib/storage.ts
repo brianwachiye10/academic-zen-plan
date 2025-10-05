@@ -1,4 +1,4 @@
-import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog, Location, CheckIn, TimerSession, TimerSettings } from '@/types';
+import { Course, Assignment, CalendarEvent, StudySession, UserSettings, Transaction, MonthlyBudget, FinancialGoal, Topic, StudyPlan, StudySessionLog, Location, CheckIn, TimerSession, TimerSettings, BibleVerse, MotivationalQuote, VerseReflection, VerseCollection, InspirationPreferences } from '@/types';
 
 const STORAGE_KEYS = {
   COURSES: 'academic_courses',
@@ -16,6 +16,11 @@ const STORAGE_KEYS = {
   CHECKINS: 'academic_checkins',
   TIMER_SESSIONS: 'academic_timer_sessions',
   TIMER_SETTINGS: 'academic_timer_settings',
+  BIBLE_VERSES: 'academic_bible_verses',
+  MOTIVATIONAL_QUOTES: 'academic_motivational_quotes',
+  VERSE_REFLECTIONS: 'academic_verse_reflections',
+  VERSE_COLLECTIONS: 'academic_verse_collections',
+  INSPIRATION_PREFERENCES: 'academic_inspiration_preferences',
 };
 
 // Generic storage helpers with type safety
@@ -252,4 +257,69 @@ export function getTimerSettings(): TimerSettings {
 
 export function saveTimerSettings(settings: TimerSettings): void {
   saveToStorage(STORAGE_KEYS.TIMER_SETTINGS, settings);
+}
+
+// Bible Verses
+export function getBibleVerses(): BibleVerse[] {
+  const verses = getFromStorage<BibleVerse[]>(STORAGE_KEYS.BIBLE_VERSES, []);
+  return verses.map(v => ({
+    ...v,
+    lastViewed: v.lastViewed ? new Date(v.lastViewed) : undefined,
+  }));
+}
+
+export function saveBibleVerses(verses: BibleVerse[]): void {
+  saveToStorage(STORAGE_KEYS.BIBLE_VERSES, verses);
+}
+
+// Motivational Quotes
+export function getMotivationalQuotes(): MotivationalQuote[] {
+  return getFromStorage(STORAGE_KEYS.MOTIVATIONAL_QUOTES, []);
+}
+
+export function saveMotivationalQuotes(quotes: MotivationalQuote[]): void {
+  saveToStorage(STORAGE_KEYS.MOTIVATIONAL_QUOTES, quotes);
+}
+
+// Verse Reflections
+export function getVerseReflections(): VerseReflection[] {
+  const reflections = getFromStorage<VerseReflection[]>(STORAGE_KEYS.VERSE_REFLECTIONS, []);
+  return reflections.map(r => ({
+    ...r,
+    date: new Date(r.date),
+  }));
+}
+
+export function saveVerseReflections(reflections: VerseReflection[]): void {
+  saveToStorage(STORAGE_KEYS.VERSE_REFLECTIONS, reflections);
+}
+
+// Verse Collections
+export function getVerseCollections(): VerseCollection[] {
+  const collections = getFromStorage<VerseCollection[]>(STORAGE_KEYS.VERSE_COLLECTIONS, []);
+  return collections.map(c => ({
+    ...c,
+    createdDate: new Date(c.createdDate),
+  }));
+}
+
+export function saveVerseCollections(collections: VerseCollection[]): void {
+  saveToStorage(STORAGE_KEYS.VERSE_COLLECTIONS, collections);
+}
+
+// Inspiration Preferences
+export function getInspirationPreferences(): InspirationPreferences {
+  return getFromStorage<InspirationPreferences>(STORAGE_KEYS.INSPIRATION_PREFERENCES, {
+    preferredTranslation: 'NIV',
+    notificationTimes: ['07:00', '12:00', '21:00'],
+    notificationsEnabled: true,
+    displayFormat: 'large_card',
+    showMotivationalQuotes: true,
+    preferredThemes: [],
+    backgroundImagesEnabled: true,
+  });
+}
+
+export function saveInspirationPreferences(preferences: InspirationPreferences): void {
+  saveToStorage(STORAGE_KEYS.INSPIRATION_PREFERENCES, preferences);
 }

@@ -12,6 +12,7 @@ import StudyTimer from "./pages/StudyTimer";
 import Budget from "./pages/Budget";
 import StudyPlanner from "./pages/StudyPlanner";
 import Locations from "./pages/Locations";
+import Inspiration from "./pages/Inspiration";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/budget" element={<Budget />} />
             <Route path="/study-planner" element={<StudyPlanner />} />
             <Route path="/locations" element={<Locations />} />
+            <Route path="/inspiration" element={<Inspiration />} />
             <Route path="/settings" element={<Settings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

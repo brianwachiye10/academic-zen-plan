@@ -255,3 +255,64 @@ export interface TimerSettings {
   dailyGoal: number; // minutes
   customModes: FocusMode[];
 }
+
+// Bible Verses & Inspiration Types
+export type BibleTranslation = 'NIV' | 'KJV' | 'ESV' | 'NLT' | 'MSG' | 'NKJV';
+export type VerseTheme = 'academic' | 'wisdom' | 'stress' | 'perseverance' | 'discipline' | 'purpose' | 'strength' | 'time' | 'rest' | 'gratitude' | 'financial' | 'courage';
+export type VerseSituation = 'exam' | 'morning' | 'evening' | 'study' | 'anxiety' | 'success' | 'failure' | 'overwhelmed' | 'procrastination' | 'tired';
+
+export interface BibleVerse {
+  id: string;
+  text: string;
+  reference: {
+    book: string;
+    chapter: number;
+    verse: string;
+  };
+  translation: BibleTranslation;
+  themes: VerseTheme[];
+  situations: VerseSituation[];
+  isFavorite: boolean;
+  timesViewed: number;
+  lastViewed?: Date;
+}
+
+export interface MotivationalQuote {
+  id: string;
+  text: string;
+  author: string;
+  categories: string[];
+  source?: string;
+  isFavorite: boolean;
+  timesViewed: number;
+}
+
+export interface VerseReflection {
+  id: string;
+  verseId: string;
+  date: Date;
+  reflectionText: string;
+  mood?: string;
+  insights?: string[];
+  isPrivate: boolean;
+}
+
+export interface VerseCollection {
+  id: string;
+  name: string;
+  description: string;
+  verseIds: string[];
+  createdDate: Date;
+  isPublic: boolean;
+}
+
+export interface InspirationPreferences {
+  preferredTranslation: BibleTranslation;
+  notificationTimes: string[];
+  notificationsEnabled: boolean;
+  displayFormat: 'large_card' | 'compact' | 'sidebar' | 'carousel';
+  showMotivationalQuotes: boolean;
+  preferredThemes: VerseTheme[];
+  excludedThemes?: VerseTheme[];
+  backgroundImagesEnabled: boolean;
+}
