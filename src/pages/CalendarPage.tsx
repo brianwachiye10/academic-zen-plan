@@ -51,6 +51,8 @@ export default function CalendarPage() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
+    const courseIdValue = formData.get('courseId') as string;
+
     const newEvent: CalendarEvent = {
       id: editingEvent?.id || crypto.randomUUID(),
       title: formData.get('title') as string,
@@ -59,7 +61,7 @@ export default function CalendarPage() {
       startDate: new Date(formData.get('startDate') as string),
       endDate: new Date(formData.get('endDate') as string),
       location: formData.get('location') as string,
-      courseId: formData.get('courseId') as string || undefined,
+      courseId: courseIdValue === 'none' ? undefined : courseIdValue,
       priority: formData.get('priority') as Priority,
       status: 'upcoming',
       allDay: false,
@@ -154,12 +156,12 @@ export default function CalendarPage() {
 
               <div>
                 <Label htmlFor="courseId">Course (Optional)</Label>
-                <Select name="courseId" defaultValue={editingEvent?.courseId}>
+                <Select name="courseId" defaultValue={editingEvent?.courseId || "none"}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select a course" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">None</SelectItem>
+                    <SelectItem value="none">None</SelectItem>
                     {courses.map(course => (
                       <SelectItem key={course.id} value={course.id}>
                         {course.code}
