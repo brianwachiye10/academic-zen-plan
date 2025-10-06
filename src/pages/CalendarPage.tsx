@@ -1,17 +1,25 @@
 import { useState, useEffect } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isToday, isSameDay } from 'date-fns';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { getEvents, getCourses } from '@/lib/storage';
-import { CalendarEvent } from '@/types';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getEvents, saveEvents, getCourses } from '@/lib/storage';
+import { CalendarEvent, EventCategory, Priority } from '@/types';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
   useEffect(() => {
     setEvents(getEvents());
@@ -39,6 +47,47 @@ export default function CalendarPage() {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
   };
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+
+    const newEvent: CalendarEvent = {
+      id: editingEvent?.id || crypto.randomUUID(),
+      title: formData.get('title') as string,
+      description: formData.get('description') as string,
+      category: formData.get('category') as EventCategory,
+      startDate: new Date(formData.get('startDate') as string),
+      endDate: new Date(formData.get('endDate') as string),
+      location: formData.get('location') as string,
+      courseId: formData.get('courseId') as string || undefined,
+      priority: formData.get('priority') as Priority,
+      status: 'upcoming',
+      allDay: false,
+    };
+
+    const updatedEvents = editingEvent
+      ? events.map(e => e.id === editingEvent.id ? newEvent : e)
+      : [...events, newEvent];
+
+    setEvents(updatedEvents);
+    saveEvents(updatedEvents);
+    toast.success(editingEvent ? 'Event updated!' : 'Event created!');
+    setIsDialogOpen(false);
+    setEditingEvent(null);
+  };
+
+  const handleDelete = (id: string) => {
+    const updatedEvents = events.filter(e => e.id !== id);
+    setEvents(updatedEvents);
+    saveEvents(updatedEvents);
+    toast.success('Event deleted');
+  };
+
+  const openEditDialog = (event: CalendarEvent) => {
+    setEditingEvent(event);
+    setIsDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -50,10 +99,135 @@ export default function CalendarPage() {
           </p>
         </div>
         
-        <Button size="lg" className="gap-2">
-          <Plus size={20} />
-          Add Event
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) setEditingEvent(null);
+        }}>
+          <DialogTrigger asChild>
+            <Button size="lg" className="gap-2">
+              <Plus size={20} />
+              Add Event
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingEvent ? 'Edit Event' : 'Add New Event'}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="title">Event Title *</Label>
+                <Input
+                  id="title"
+                  name="title"
+                  defaultValue={editingEvent?.title}
+                  required
+                  placeholder="e.g., CS101 Lecture"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  name="description"
+                  defaultValue={editingEvent?.description}
+                  placeholder="Event details..."
+                  rows={3}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="category">Category *</Label>
+                <Select name="category" defaultValue={editingEvent?.category || 'academic'} required>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="academic">Academic</SelectItem>
+                    <SelectItem value="assignment">Assignment</SelectItem>
+                    <SelectItem value="study">Study</SelectItem>
+                    <SelectItem value="exam">Exam</SelectItem>
+                    <SelectItem value="personal">Personal</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="courseId">Course (Optional)</Label>
+                <Select name="courseId" defaultValue={editingEvent?.courseId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a course" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">None</SelectItem>
+                    {courses.map(course => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="startDate">Start Date & Time *</Label>
+                  <Input
+                    id="startDate"
+                    name="startDate"
+                    type="datetime-local"
+                    defaultValue={editingEvent ? format(new Date(editingEvent.startDate), "yyyy-MM-dd'T'HH:mm") : ''}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="endDate">End Date & Time *</Label>
+                  <Input
+                    id="endDate"
+                    name="endDate"
+                    type="datetime-local"
+                    defaultValue={editingEvent ? format(new Date(editingEvent.endDate), "yyyy-MM-dd'T'HH:mm") : ''}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="location">Location</Label>
+                <Input
+                  id="location"
+                  name="location"
+                  defaultValue={editingEvent?.location}
+                  placeholder="Room 101, Building A"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="priority">Priority *</Label>
+                <Select name="priority" defaultValue={editingEvent?.priority || 'medium'} required>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex gap-2 pt-4">
+                <Button type="submit" className="flex-1">
+                  {editingEvent ? 'Update' : 'Create'} Event
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -165,6 +339,24 @@ export default function CalendarPage() {
                             {event.location && (
                               <p className="text-xs text-muted-foreground">📍 {event.location}</p>
                             )}
+                          </div>
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => openEditDialog(event)}
+                            >
+                              <Edit2 size={14} />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => handleDelete(event.id)}
+                            >
+                              <Trash2 size={14} />
+                            </Button>
                           </div>
                         </div>
                       </div>

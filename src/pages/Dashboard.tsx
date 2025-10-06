@@ -298,16 +298,16 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <p className="text-sm text-muted-foreground mb-1">Income</p>
-              <p className="text-2xl font-bold text-success">${totalIncome.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-success">KSh {totalIncome.toFixed(2)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Expenses</p>
-              <p className="text-2xl font-bold text-destructive">${totalExpenses.toFixed(2)}</p>
+              <p className="text-2xl font-bold text-destructive">KSh {totalExpenses.toFixed(2)}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground mb-1">Net Savings</p>
               <p className={`text-2xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-                ${Math.abs(netSavings).toFixed(2)}
+                KSh {Math.abs(netSavings).toFixed(2)}
               </p>
             </div>
           </div>

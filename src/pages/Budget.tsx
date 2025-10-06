@@ -231,7 +231,7 @@ export default function Budget() {
             <p className="text-sm text-muted-foreground">Total Income</p>
             <TrendingUp className="text-success" size={20} />
           </div>
-          <p className="text-3xl font-bold text-success">${totalIncome.toFixed(2)}</p>
+          <p className="text-3xl font-bold text-success">KSh {totalIncome.toFixed(2)}</p>
         </Card>
 
         <Card className="p-6">
@@ -239,7 +239,7 @@ export default function Budget() {
             <p className="text-sm text-muted-foreground">Total Expenses</p>
             <TrendingDown className="text-destructive" size={20} />
           </div>
-          <p className="text-3xl font-bold text-destructive">${totalExpenses.toFixed(2)}</p>
+          <p className="text-3xl font-bold text-destructive">KSh {totalExpenses.toFixed(2)}</p>
         </Card>
 
         <Card className="p-6">
@@ -248,7 +248,7 @@ export default function Budget() {
             <DollarSign className={netSavings >= 0 ? "text-success" : "text-destructive"} size={20} />
           </div>
           <p className={`text-3xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-            ${Math.abs(netSavings).toFixed(2)}
+            KSh {Math.abs(netSavings).toFixed(2)}
           </p>
         </Card>
 
@@ -341,7 +341,7 @@ export default function Budget() {
 
                   <div>
                     <Label>Currency</Label>
-                    <Input name="currency" defaultValue="USD" required />
+                    <Input name="currency" defaultValue="KSH" required />
                   </div>
 
                   <div>
@@ -424,7 +424,7 @@ export default function Budget() {
                       </div>
                       <div className="flex items-center gap-4">
                         <p className={`text-xl font-bold ${transaction.type === 'income' ? 'text-success' : 'text-destructive'}`}>
-                          {transaction.type === 'income' ? '+' : '-'}${transaction.amount.toFixed(2)}
+                          {transaction.type === 'income' ? '+' : '-'}KSh {transaction.amount.toFixed(2)}
                         </p>
                         <Button
                           variant="ghost"
@@ -491,15 +491,15 @@ export default function Budget() {
                       <h3 className="font-semibold">{category}</h3>
                       <Badge className={status.color}>{status.label}</Badge>
                     </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Spent</span>
-                        <span className="font-medium">${categoryData.spent.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Budget</span>
-                        <span className="font-medium">${categoryData.budgeted.toFixed(2)}</span>
-                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Spent</span>
+                          <span className="font-medium">KSh {categoryData.spent.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Budget</span>
+                          <span className="font-medium">KSh {categoryData.budgeted.toFixed(2)}</span>
+                        </div>
                       <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                         <div
                           className={`h-full transition-all ${status.color}`}
@@ -607,7 +607,7 @@ export default function Budget() {
                     <div className="space-y-3">
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">Progress</span>
-                        <span className="font-medium">${goal.currentAmount.toFixed(2)} / ${goal.targetAmount.toFixed(2)}</span>
+                        <span className="font-medium">KSh {goal.currentAmount.toFixed(2)} / KSh {goal.targetAmount.toFixed(2)}</span>
                       </div>
                       
                       <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
@@ -619,7 +619,7 @@ export default function Budget() {
                       
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">{progress.toFixed(1)}% complete</span>
-                        <span className="text-muted-foreground">${remaining.toFixed(2)} remaining</span>
+                        <span className="text-muted-foreground">KSh {remaining.toFixed(2)} remaining</span>
                       </div>
                       
                       <p className="text-sm text-muted-foreground">
@@ -648,7 +648,7 @@ export default function Budget() {
                   <div key={category}>
                     <div className="flex justify-between mb-1">
                       <span className="text-sm">{category}</span>
-                      <span className="text-sm font-medium">${amount.toFixed(2)} ({percentage.toFixed(1)}%)</span>
+                      <span className="text-sm font-medium">KSh {amount.toFixed(2)} ({percentage.toFixed(1)}%)</span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-2">
                       <div
@@ -685,7 +685,7 @@ export default function Budget() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Average Expense</span>
                   <span className="font-medium">
-                    ${monthTransactions.filter(t => t.type === 'expense').length > 0
+                    KSh {monthTransactions.filter(t => t.type === 'expense').length > 0
                       ? (totalExpenses / monthTransactions.filter(t => t.type === 'expense').length).toFixed(2)
                       : '0.00'}
                   </span>
@@ -715,7 +715,7 @@ export default function Budget() {
                   <div className="flex items-start gap-3 p-3 bg-success/10 rounded-lg">
                     <Target className="text-success flex-shrink-0 mt-0.5" size={20} />
                     <p className="text-sm">
-                      Great job! You saved ${netSavings.toFixed(2)} this month.
+                      Great job! You saved KSh {netSavings.toFixed(2)} this month.
                     </p>
                   </div>
                 )}
@@ -728,7 +728,7 @@ export default function Budget() {
                       <div key={category} className="flex items-start gap-3 p-3 bg-primary/10 rounded-lg">
                         <PieChart className="text-primary flex-shrink-0 mt-0.5" size={20} />
                         <p className="text-sm">
-                          Your largest expense is {category} at ${amount.toFixed(2)}.
+                          Your largest expense is {category} at KSh {amount.toFixed(2)}.
                         </p>
                       </div>
                     )

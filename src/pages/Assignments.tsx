@@ -1,18 +1,25 @@
 import { useState, useEffect } from 'react';
 import { format } from 'date-fns';
-import { Plus, Filter } from 'lucide-react';
+import { Plus, Filter, Edit2, Trash2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getAssignments, getCourses } from '@/lib/storage';
-import { Assignment, AssignmentStatus } from '@/types';
+import { getAssignments, saveAssignments, getCourses } from '@/lib/storage';
+import { Assignment, AssignmentStatus, Priority } from '@/types';
+import { toast } from 'sonner';
 
 export default function Assignments() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterCourse, setFilterCourse] = useState<string>('all');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
 
   useEffect(() => {
     setAssignments(getAssignments());
@@ -42,6 +49,45 @@ export default function Assignments() {
     .filter(a => filterCourse === 'all' || a.courseId === filterCourse)
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
 
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+
+    const newAssignment: Assignment = {
+      id: editingAssignment?.id || crypto.randomUUID(),
+      title: formData.get('title') as string,
+      courseId: formData.get('courseId') as string,
+      dueDate: new Date(formData.get('dueDate') as string),
+      priority: formData.get('priority') as Priority,
+      status: (formData.get('status') as AssignmentStatus) || 'not_started',
+      estimatedHours: parseFloat(formData.get('estimatedHours') as string) || undefined,
+      description: formData.get('description') as string || undefined,
+      weight: parseFloat(formData.get('weight') as string) || undefined,
+    };
+
+    const updatedAssignments = editingAssignment
+      ? assignments.map(a => a.id === editingAssignment.id ? newAssignment : a)
+      : [...assignments, newAssignment];
+
+    setAssignments(updatedAssignments);
+    saveAssignments(updatedAssignments);
+    toast.success(editingAssignment ? 'Assignment updated!' : 'Assignment created!');
+    setIsDialogOpen(false);
+    setEditingAssignment(null);
+  };
+
+  const handleDelete = (id: string) => {
+    const updatedAssignments = assignments.filter(a => a.id !== id);
+    setAssignments(updatedAssignments);
+    saveAssignments(updatedAssignments);
+    toast.success('Assignment deleted');
+  };
+
+  const openEditDialog = (assignment: Assignment) => {
+    setEditingAssignment(assignment);
+    setIsDialogOpen(true);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
@@ -53,10 +99,141 @@ export default function Assignments() {
           </p>
         </div>
         
-        <Button size="lg" className="gap-2">
-          <Plus size={20} />
-          Add Assignment
-        </Button>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+          setIsDialogOpen(open);
+          if (!open) setEditingAssignment(null);
+        }}>
+          <DialogTrigger asChild>
+            <Button size="lg" className="gap-2">
+              <Plus size={20} />
+              Add Assignment
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>{editingAssignment ? 'Edit Assignment' : 'Add New Assignment'}</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="title">Assignment Title *</Label>
+                <Input
+                  id="title"
+                  name="title"
+                  defaultValue={editingAssignment?.title}
+                  required
+                  placeholder="e.g., Math Problem Set 3"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="courseId">Course *</Label>
+                <Select name="courseId" defaultValue={editingAssignment?.courseId} required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a course" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {courses.map(course => (
+                      <SelectItem key={course.id} value={course.id}>
+                        {course.code} - {course.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <Label htmlFor="dueDate">Due Date *</Label>
+                <Input
+                  id="dueDate"
+                  name="dueDate"
+                  type="datetime-local"
+                  defaultValue={editingAssignment ? format(new Date(editingAssignment.dueDate), "yyyy-MM-dd'T'HH:mm") : ''}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="priority">Priority *</Label>
+                  <Select name="priority" defaultValue={editingAssignment?.priority || 'medium'} required>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low">Low</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="high">High</SelectItem>
+                      <SelectItem value="urgent">Urgent</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="status">Status *</Label>
+                  <Select name="status" defaultValue={editingAssignment?.status || 'not_started'} required>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="not_started">Not Started</SelectItem>
+                      <SelectItem value="in_progress">In Progress</SelectItem>
+                      <SelectItem value="submitted">Submitted</SelectItem>
+                      <SelectItem value="graded">Graded</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="estimatedHours">Estimated Hours</Label>
+                  <Input
+                    id="estimatedHours"
+                    name="estimatedHours"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    defaultValue={editingAssignment?.estimatedHours}
+                    placeholder="e.g., 3.5"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="weight">Weight (%)</Label>
+                  <Input
+                    id="weight"
+                    name="weight"
+                    type="number"
+                    min="0"
+                    max="100"
+                    defaultValue={editingAssignment?.weight}
+                    placeholder="e.g., 15"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  name="description"
+                  defaultValue={editingAssignment?.description}
+                  placeholder="Assignment details..."
+                  rows={3}
+                />
+              </div>
+
+              <div className="flex gap-2 pt-4">
+                <Button type="submit" className="flex-1">
+                  {editingAssignment ? 'Update' : 'Create'} Assignment
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Filters */}
@@ -166,10 +343,20 @@ export default function Assignments() {
                   </div>
 
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditDialog(assignment)}
+                    >
+                      <Edit2 size={14} className="mr-1" />
                       Edit
                     </Button>
-                    <Button variant="outline" size="sm">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(assignment.id)}
+                    >
+                      <Trash2 size={14} className="mr-1" />
                       Delete
                     </Button>
                   </div>
