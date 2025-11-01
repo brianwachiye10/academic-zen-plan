@@ -12,9 +12,12 @@ import {
   Wallet,
   Brain,
   MapPin,
-  Sparkles
+  Sparkles,
+  User
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -36,6 +39,7 @@ const navItems = [
 export function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const location = useLocation();
+  const { user } = useAuth();
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -84,6 +88,33 @@ export function Layout({ children }: LayoutProps) {
             );
           })}
         </nav>
+
+        {/* User Profile Section */}
+        {user && (
+          <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-border">
+            <Link
+              to="/profile"
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                location.pathname === '/profile'
+                  ? "bg-primary text-primary-foreground shadow-md"
+                  : "hover:bg-muted"
+              )}
+            >
+              <Avatar className="h-8 w-8">
+                <AvatarFallback>
+                  <User size={16} />
+                </AvatarFallback>
+              </Avatar>
+              {sidebarOpen && (
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{user.email}</p>
+                  <p className="text-xs text-muted-foreground">View Profile</p>
+                </div>
+              )}
+            </Link>
+          </div>
+        )}
       </aside>
 
       {/* Main Content */}
