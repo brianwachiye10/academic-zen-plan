@@ -4,21 +4,40 @@ import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp, 
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getCourses, getAssignments, getEvents, getTransactions, getBudgets } from '@/lib/storage';
 import { Course, Assignment, CalendarEvent } from '@/types';
 import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { DataService } from '@/services/dataService';
+import { getTransactions, getBudgets } from '@/lib/storage';
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loading, setLoading] = useState(true);
   const today = new Date();
 
   useEffect(() => {
-    setCourses(getCourses());
-    setAssignments(getAssignments());
-    setEvents(getEvents());
-  }, []);
+    const loadData = async () => {
+      setLoading(true);
+      try {
+        const [coursesData, assignmentsData, eventsData] = await Promise.all([
+          DataService.getCourses(),
+          DataService.getAssignments(),
+          DataService.getCalendarEvents()
+        ]);
+        setCourses(coursesData);
+        setAssignments(assignmentsData);
+        setEvents(eventsData);
+      } catch (error) {
+        console.error('Error loading dashboard data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [user]);
 
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);

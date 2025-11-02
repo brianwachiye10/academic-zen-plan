@@ -341,3 +341,41 @@ export const getLocations = getLocalLocations;
 export const saveLocations = saveLocalLocations;
 export const getCheckIns = getLocalCheckIns;
 export const saveCheckIns = saveLocalCheckIns;
+
+// Export all functions as a single DataService object for convenience
+export const DataService = {
+  // Courses
+  getCourses,
+  saveCourse,
+  deleteCourse,
+  
+  // Assignments
+  getAssignments,
+  saveAssignment,
+  deleteAssignment,
+  
+  // Calendar Events
+  getCalendarEvents,
+  saveCalendarEvent,
+  deleteCalendarEvent,
+  
+  // Study Sessions
+  getStudySessions,
+  saveStudySession,
+  
+  // Local storage only (Budget, Topics, etc.)
+  getTransactions,
+  saveTransactions,
+  getBudgets,
+  saveBudgets,
+  getFinancialGoals,
+  saveFinancialGoals,
+  getTopics,
+  saveTopics,
+  getStudyPlans,
+  saveStudyPlans,
+  getLocations,
+  saveLocations,
+  getCheckIns,
+  saveCheckIns
+};

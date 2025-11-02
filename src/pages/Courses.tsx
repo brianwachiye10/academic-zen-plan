@@ -5,18 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { getCourses, saveCourses } from '@/lib/storage';
 import { Course } from '@/types';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { DataService } from '@/services/dataService';
 
 const courseColors = [
   '#3B82F6', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#06B6D4', '#6366F1', '#EF4444'
 ];
 
 export default function Courses() {
+  const { user } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [loading, setLoading] = useState(true);
   const [formData, setFormData] = useState({
     code: '',
     name: '',
@@ -28,10 +31,22 @@ export default function Courses() {
   });
 
   useEffect(() => {
-    setCourses(getCourses());
-  }, []);
+    const loadCourses = async () => {
+      setLoading(true);
+      try {
+        const data = await DataService.getCourses();
+        setCourses(data);
+      } catch (error) {
+        console.error('Error loading courses:', error);
+        toast.error('Failed to load courses');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadCourses();
+  }, [user]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!formData.code || !formData.name) {
@@ -45,23 +60,32 @@ export default function Courses() {
       schedule: editingCourse?.schedule || [],
     };
 
-    const updatedCourses = editingCourse
-      ? courses.map(c => c.id === editingCourse.id ? newCourse : c)
-      : [...courses, newCourse];
-
-    setCourses(updatedCourses);
-    saveCourses(updatedCourses);
-    
-    toast.success(editingCourse ? 'Course updated!' : 'Course added!');
-    resetForm();
-    setDialogOpen(false);
+    try {
+      await DataService.saveCourse(newCourse);
+      if (editingCourse) {
+        setCourses(courses.map(c => c.id === editingCourse.id ? newCourse : c));
+        toast.success('Course updated!');
+      } else {
+        setCourses([...courses, newCourse]);
+        toast.success('Course added!');
+      }
+      resetForm();
+      setDialogOpen(false);
+    } catch (error) {
+      console.error('Error saving course:', error);
+      toast.error('Failed to save course');
+    }
   };
 
-  const handleDelete = (id: string) => {
-    const updatedCourses = courses.filter(c => c.id !== id);
-    setCourses(updatedCourses);
-    saveCourses(updatedCourses);
-    toast.success('Course deleted');
+  const handleDelete = async (id: string) => {
+    try {
+      await DataService.deleteCourse(id);
+      setCourses(courses.filter(c => c.id !== id));
+      toast.success('Course deleted');
+    } catch (error) {
+      console.error('Error deleting course:', error);
+      toast.error('Failed to delete course');
+    }
   };
 
   const resetForm = () => {

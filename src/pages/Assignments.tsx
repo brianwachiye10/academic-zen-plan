@@ -9,22 +9,40 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getAssignments, saveAssignments, getCourses } from '@/lib/storage';
 import { Assignment, AssignmentStatus, Priority } from '@/types';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { DataService } from '@/services/dataService';
 
 export default function Assignments() {
+  const { user } = useAuth();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterCourse, setFilterCourse] = useState<string>('all');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setAssignments(getAssignments());
-    setCourses(getCourses());
-  }, []);
+    const loadData = async () => {
+      setLoading(true);
+      try {
+        const [assignmentsData, coursesData] = await Promise.all([
+          DataService.getAssignments(),
+          DataService.getCourses()
+        ]);
+        setAssignments(assignmentsData);
+        setCourses(coursesData);
+      } catch (error) {
+        console.error('Error loading data:', error);
+        toast.error('Failed to load data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [user]);
 
   const getStatusColor = (status: AssignmentStatus) => {
     switch (status) {
@@ -49,7 +67,7 @@ export default function Assignments() {
     .filter(a => filterCourse === 'all' || a.courseId === filterCourse)
     .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
@@ -65,22 +83,32 @@ export default function Assignments() {
       weight: parseFloat(formData.get('weight') as string) || undefined,
     };
 
-    const updatedAssignments = editingAssignment
-      ? assignments.map(a => a.id === editingAssignment.id ? newAssignment : a)
-      : [...assignments, newAssignment];
-
-    setAssignments(updatedAssignments);
-    saveAssignments(updatedAssignments);
-    toast.success(editingAssignment ? 'Assignment updated!' : 'Assignment created!');
-    setIsDialogOpen(false);
-    setEditingAssignment(null);
+    try {
+      await DataService.saveAssignment(newAssignment);
+      if (editingAssignment) {
+        setAssignments(assignments.map(a => a.id === editingAssignment.id ? newAssignment : a));
+        toast.success('Assignment updated!');
+      } else {
+        setAssignments([...assignments, newAssignment]);
+        toast.success('Assignment created!');
+      }
+      setIsDialogOpen(false);
+      setEditingAssignment(null);
+    } catch (error) {
+      console.error('Error saving assignment:', error);
+      toast.error('Failed to save assignment');
+    }
   };
 
-  const handleDelete = (id: string) => {
-    const updatedAssignments = assignments.filter(a => a.id !== id);
-    setAssignments(updatedAssignments);
-    saveAssignments(updatedAssignments);
-    toast.success('Assignment deleted');
+  const handleDelete = async (id: string) => {
+    try {
+      await DataService.deleteAssignment(id);
+      setAssignments(assignments.filter(a => a.id !== id));
+      toast.success('Assignment deleted');
+    } catch (error) {
+      console.error('Error deleting assignment:', error);
+      toast.error('Failed to delete assignment');
+    }
   };
 
   const openEditDialog = (assignment: Assignment) => {
