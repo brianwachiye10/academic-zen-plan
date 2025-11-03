@@ -24,7 +24,7 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => {
-  console.log('App component rendering');
+  console.log('=== APP COMPONENT MOUNTING ===');
   
   return (
     <ErrorBoundary>

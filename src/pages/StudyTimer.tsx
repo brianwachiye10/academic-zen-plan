@@ -11,6 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { getCourses, getTopics, getTimerSessions, saveTimerSessions, getTimerSettings, saveTimerSettings, getLocations } from '@/lib/storage';
+import { useAuth } from '@/contexts/AuthContext';
+import { DataService } from '@/services/dataService';
 import { FocusMode, FocusModeType, TimerSession } from '@/types';
 import { toast } from 'sonner';
 import { format, startOfDay, isToday, subDays } from 'date-fns';
@@ -92,11 +94,13 @@ const getIconComponent = (iconName: string) => {
 };
 
 export default function StudyTimer() {
-  const [courses] = useState(getCourses());
+  const { user } = useAuth();
+  const [courses, setCourses] = useState<any[]>([]);
   const [topics] = useState(getTopics());
   const [locations] = useState(getLocations());
   const [sessions, setSessions] = useState<TimerSession[]>(getTimerSessions());
   const [settings, setSettings] = useState(getTimerSettings());
+  const [loading, setLoading] = useState(true);
   
   const [selectedMode, setSelectedMode] = useState<FocusModeType>(settings.defaultMode);
   const [selectedCourse, setSelectedCourse] = useState<string>('');
@@ -116,6 +120,21 @@ export default function StudyTimer() {
 
   const currentMode = FOCUS_MODES.find(m => m.id === selectedMode) || FOCUS_MODES[1];
   const IconComponent = getIconComponent(currentMode.icon);
+
+  useEffect(() => {
+    const loadCourses = async () => {
+      setLoading(true);
+      try {
+        const coursesData = await DataService.getCourses();
+        setCourses(coursesData);
+      } catch (error) {
+        console.error('Error loading courses:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadCourses();
+  }, [user]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout | null = null;

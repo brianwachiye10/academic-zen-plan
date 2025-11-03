@@ -34,6 +34,8 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   useEffect(() => {
     console.log('AuthProvider initializing...');
+    console.log('Supabase URL exists:', !!import.meta.env.VITE_SUPABASE_URL);
+    console.log('Supabase key exists:', !!import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
     
     // Set timeout to prevent infinite loading
     const timeout = setTimeout(() => {

@@ -8,23 +8,41 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getEvents, saveEvents, getCourses } from '@/lib/storage';
 import { CalendarEvent, EventCategory, Priority } from '@/types';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { DataService } from '@/services/dataService';
 
 export default function CalendarPage() {
+  const { user } = useAuth();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [courses, setCourses] = useState<any[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setEvents(getEvents());
-    setCourses(getCourses());
-  }, []);
+    const loadData = async () => {
+      setLoading(true);
+      try {
+        const [eventsData, coursesData] = await Promise.all([
+          DataService.getCalendarEvents(),
+          DataService.getCourses()
+        ]);
+        setEvents(eventsData);
+        setCourses(coursesData);
+      } catch (error) {
+        console.error('Error loading calendar data:', error);
+        toast.error('Failed to load calendar data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, [user]);
 
   const monthStart = startOfMonth(currentDate);
   const monthEnd = endOfMonth(currentDate);
@@ -47,7 +65,7 @@ export default function CalendarPage() {
     setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1));
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
 
@@ -67,22 +85,32 @@ export default function CalendarPage() {
       allDay: false,
     };
 
-    const updatedEvents = editingEvent
-      ? events.map(e => e.id === editingEvent.id ? newEvent : e)
-      : [...events, newEvent];
-
-    setEvents(updatedEvents);
-    saveEvents(updatedEvents);
-    toast.success(editingEvent ? 'Event updated!' : 'Event created!');
-    setIsDialogOpen(false);
-    setEditingEvent(null);
+    try {
+      await DataService.saveCalendarEvent(newEvent);
+      if (editingEvent) {
+        setEvents(events.map(e => e.id === editingEvent.id ? newEvent : e));
+        toast.success('Event updated!');
+      } else {
+        setEvents([...events, newEvent]);
+        toast.success('Event created!');
+      }
+      setIsDialogOpen(false);
+      setEditingEvent(null);
+    } catch (error) {
+      console.error('Error saving event:', error);
+      toast.error('Failed to save event');
+    }
   };
 
-  const handleDelete = (id: string) => {
-    const updatedEvents = events.filter(e => e.id !== id);
-    setEvents(updatedEvents);
-    saveEvents(updatedEvents);
-    toast.success('Event deleted');
+  const handleDelete = async (id: string) => {
+    try {
+      await DataService.deleteCalendarEvent(id);
+      setEvents(events.filter(e => e.id !== id));
+      toast.success('Event deleted');
+    } catch (error) {
+      console.error('Error deleting event:', error);
+      toast.error('Failed to delete event');
+    }
   };
 
   const openEditDialog = (event: CalendarEvent) => {
