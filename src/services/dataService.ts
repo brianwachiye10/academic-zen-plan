@@ -43,8 +43,16 @@ import {
 
 // Helper to check if user is authenticated
 const isAuthenticated = async (): Promise<boolean> => {
-  const { data: { session } } = await supabase.auth.getSession();
-  return !!session?.user;
+  try {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+      return false;
+    }
+    const { data: { session } } = await supabase.auth.getSession();
+    return !!session?.user;
+  } catch (error) {
+    console.error('Auth check failed:', error);
+    return false;
+  }
 };
 
 // ========== COURSES ==========
