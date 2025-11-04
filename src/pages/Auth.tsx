@@ -11,7 +11,7 @@ import { BookOpen, Mail, Lock, User, Building, GraduationCap } from 'lucide-reac
 
 const Auth = () => {
   const navigate = useNavigate();
-  const { signIn, signUp, signInWithGoogle, user, authDisabled } = useAuth();
+  const { signIn, signUp, signInWithGoogle, user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
 
@@ -26,14 +26,11 @@ const Auth = () => {
   });
 
   useEffect(() => {
-    if (authDisabled) {
-      console.log('Auth disabled, redirecting to home');
-      navigate('/');
-    } else if (user) {
+    if (user) {
       console.log('User already logged in, redirecting to home');
       navigate('/');
     }
-  }, [user, authDisabled, navigate]);
+  }, [user, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

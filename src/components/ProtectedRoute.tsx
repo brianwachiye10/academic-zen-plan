@@ -6,9 +6,9 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const { user, loading, authDisabled } = useAuth();
+  const { user, loading } = useAuth();
 
-  console.log('ProtectedRoute - Loading:', loading, 'User:', user?.email || 'none', 'AuthDisabled:', authDisabled);
+  console.log('ProtectedRoute - Loading:', loading, 'User:', user?.email || 'none');
 
   if (loading) {
     return (
@@ -18,19 +18,6 @@ export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
           <p className="text-muted-foreground">Loading...</p>
         </div>
       </div>
-    );
-  }
-
-  if (authDisabled) {
-    console.log('Auth disabled - allowing access in local mode');
-    return (
-      <>
-        <div className="bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-500 text-yellow-800 dark:text-yellow-200 p-4 mb-4">
-          <p className="font-bold">⚠️ Running in Local Mode</p>
-          <p className="text-sm">Authentication is disabled. All data is stored locally in your browser.</p>
-        </div>
-        {children}
-      </>
     );
   }
 

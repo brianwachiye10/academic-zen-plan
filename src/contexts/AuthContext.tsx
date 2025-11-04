@@ -1,12 +1,11 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabaseClient';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  authDisabled: boolean;
   signUp: (email: string, password: string, metadata?: { full_name?: string; institution?: string; year_of_study?: string }) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signInWithGoogle: () => Promise<{ error: any }>;
@@ -32,23 +31,9 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [authDisabled, setAuthDisabled] = useState(false);
 
   useEffect(() => {
     console.log('AuthProvider initializing...');
-    
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-    const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    
-    console.log('Supabase URL:', supabaseUrl || 'MISSING');
-    console.log('Supabase key exists:', !!supabaseKey);
-    
-    if (!supabaseUrl || !supabaseKey) {
-      console.warn('⚠️ Supabase environment variables not found - running in local-only mode');
-      setAuthDisabled(true);
-      setLoading(false);
-      return;
-    }
     
     const timeout = setTimeout(() => {
       console.warn('Auth loading timeout - forcing load complete');
@@ -69,7 +54,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         
         if (error) {
           console.error('Error getting session:', error);
-          setAuthDisabled(true);
         } else {
           console.log('Initial session check:', session?.user?.email || 'No user');
           setSession(session);
@@ -84,8 +68,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
         };
       } catch (error) {
         console.error('Auth initialization failed:', error);
-        console.warn('Running in local-only mode due to auth error');
-        setAuthDisabled(true);
         setLoading(false);
         clearTimeout(timeout);
       }
@@ -100,10 +82,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   const signUp = async (email: string, password: string, metadata?: { full_name?: string; institution?: string; year_of_study?: string }) => {
-    if (authDisabled) {
-      return { error: { message: 'Authentication is disabled - Supabase not configured' } };
-    }
-    
     try {
       const redirectUrl = `${window.location.origin}/`;
       
@@ -124,10 +102,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const signIn = async (email: string, password: string) => {
-    if (authDisabled) {
-      return { error: { message: 'Authentication is disabled - Supabase not configured' } };
-    }
-    
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email,
@@ -141,10 +115,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const signInWithGoogle = async () => {
-    if (authDisabled) {
-      return { error: { message: 'Authentication is disabled - Supabase not configured' } };
-    }
-    
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -160,10 +130,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const signOut = async () => {
-    if (authDisabled) {
-      return { error: null };
-    }
-    
     try {
       const { error } = await supabase.auth.signOut();
       return { error };
@@ -174,10 +140,6 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const resetPassword = async (email: string) => {
-    if (authDisabled) {
-      return { error: { message: 'Authentication is disabled - Supabase not configured' } };
-    }
-    
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`
@@ -190,11 +152,10 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   };
 
   const value = {
-    user,
-    session,
-    loading,
-    authDisabled,
-    signUp,
+      user,
+      session,
+      loading,
+      signUp,
     signIn,
     signInWithGoogle,
     signOut,
