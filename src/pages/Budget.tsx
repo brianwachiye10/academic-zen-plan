@@ -1,17 +1,22 @@
 import { useEffect, useState } from 'react';
-import { format, startOfMonth, endOfMonth, subMonths, addMonths, isWithinInterval, startOfDay } from 'date-fns';
+import { format, startOfMonth, endOfMonth, subMonths, addMonths, isWithinInterval } from 'date-fns';
 import { 
   TrendingUp, 
   TrendingDown, 
   Plus, 
-  Filter, 
   Calendar as CalendarIcon,
   DollarSign,
   Target,
   AlertCircle,
   Edit,
   Trash2,
-  PieChart
+  PieChart,
+  Users,
+  CheckCircle,
+  UserPlus,
+  UserMinus,
+  Receipt,
+  TrendingDown as Debt
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,16 +24,29 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getTransactions, saveTransactions, getBudgets, saveBudgets, getFinancialGoals, saveFinancialGoals } from '@/lib/storage';
-import { Transaction, MonthlyBudget, FinancialGoal, TransactionType, PaymentMethod } from '@/types';
+import { Transaction, MonthlyBudget, FinancialGoal, TransactionType, PaymentMethod, Roommate, ExpenseSplit } from '@/types';
 import { toast } from '@/hooks/use-toast';
+import { 
+  getRoommates, 
+  addRoommate, 
+  updateRoommate, 
+  deleteRoommate,
+  getExpenseSplits,
+  createExpenseSplit,
+  markAsSettled,
+  getSettlements,
+  createSettlement,
+  calculateBalances
+} from '@/services/roommateService';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 
-const EXPENSE_CATEGORIES = [
-  'Academic', 'Housing', 'Food', 'Transportation', 'Personal Care',
-  'Entertainment', 'Health', 'Technology', 'Savings', 'Other'
-];
+const SHARED_EXPENSE_CATEGORIES = ['Rent', 'Food', 'Water', 'WiFi', 'Gas', 'Electricity', 'Cleaning Supplies'];
+const PERSONAL_EXPENSE_CATEGORIES = ['Academic', 'Personal Care', 'Transportation', 'Entertainment', 'Health', 'Technology', 'Savings', 'Other'];
+const ALL_EXPENSE_CATEGORIES = [...SHARED_EXPENSE_CATEGORIES, ...PERSONAL_EXPENSE_CATEGORIES];
 
 const INCOME_CATEGORIES = [
   'Allowance', 'Part-time Job', 'Scholarship', 'Family Support', 'Freelance', 'Other'
@@ -38,18 +56,48 @@ export default function Budget() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
   const [goals, setGoals] = useState<FinancialGoal[]>([]);
+  const [roommates, setRoommates] = useState<Roommate[]>([]);
+  const [expenseSplits, setExpenseSplits] = useState<ExpenseSplit[]>([]);
+  const [settlements, setSettlements] = useState<any[]>([]);
+  
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isBudgetDialogOpen, setIsBudgetDialogOpen] = useState(false);
   const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
-  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense'>('all');
+  const [isRoommateDialogOpen, setIsRoommateDialogOpen] = useState(false);
+  const [isSettleDialogOpen, setIsSettleDialogOpen] = useState(false);
+  
+  const [filterType, setFilterType] = useState<'all' | 'income' | 'expense' | 'shared' | 'personal'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
+  
+  // Transaction form state
+  const [isSharedExpense, setIsSharedExpense] = useState(false);
+  const [selectedRoommates, setSelectedRoommates] = useState<string[]>([]);
+  const [splitMethod, setSplitMethod] = useState<'equal' | 'custom'>('equal');
+  const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
 
   useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
     setTransactions(getTransactions());
     setBudgets(getBudgets());
     setGoals(getFinancialGoals());
-  }, []);
+    
+    try {
+      const [roommatesData, splitsData, settlementsData] = await Promise.all([
+        getRoommates(),
+        getExpenseSplits(),
+        getSettlements()
+      ]);
+      setRoommates(roommatesData);
+      setExpenseSplits(splitsData);
+      setSettlements(settlementsData);
+    } catch (error) {
+      console.error('Error loading data:', error);
+    }
+  };
 
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
@@ -59,9 +107,11 @@ export default function Budget() {
   );
 
   const filteredTransactions = monthTransactions.filter(t => {
-    const typeMatch = filterType === 'all' || t.type === filterType;
-    const categoryMatch = filterCategory === 'all' || t.category === filterCategory;
-    return typeMatch && categoryMatch;
+    if (filterType === 'shared') return t.isShared;
+    if (filterType === 'personal') return !t.isShared;
+    if (filterType !== 'all' && filterType !== t.type) return false;
+    if (filterCategory !== 'all' && t.category !== filterCategory) return false;
+    return true;
   });
 
   const totalIncome = monthTransactions
@@ -72,13 +122,21 @@ export default function Budget() {
     .filter(t => t.type === 'expense')
     .reduce((sum, t) => sum + t.amount, 0);
 
+  const sharedExpenses = monthTransactions
+    .filter(t => t.type === 'expense' && t.isShared)
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const personalExpenses = monthTransactions
+    .filter(t => t.type === 'expense' && !t.isShared)
+    .reduce((sum, t) => sum + t.amount, 0);
+
   const netSavings = totalIncome - totalExpenses;
 
   const currentBudget = budgets.find(b => 
     format(new Date(b.month), 'yyyy-MM') === format(currentMonth, 'yyyy-MM')
   );
 
-  const expensesByCategory = EXPENSE_CATEGORIES.reduce((acc, category) => {
+  const expensesByCategory = ALL_EXPENSE_CATEGORIES.reduce((acc, category) => {
     const total = monthTransactions
       .filter(t => t.type === 'expense' && t.category === category)
       .reduce((sum, t) => sum + t.amount, 0);
@@ -86,27 +144,74 @@ export default function Budget() {
     return acc;
   }, {} as Record<string, number>);
 
-  const handleAddTransaction = (e: React.FormEvent<HTMLFormElement>) => {
+  // Calculate balances
+  const balances = calculateBalances(expenseSplits);
+  const totalOwed = Object.values(balances).reduce((sum, debts) => 
+    sum + Object.values(debts).reduce((s, amount) => s + amount, 0), 0
+  );
+
+  const handleAddTransaction = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     
+    const amount = parseFloat(formData.get('amount') as string);
+    const transactionId = Date.now().toString();
+    
     const newTransaction: Transaction = {
-      id: Date.now().toString(),
+      id: transactionId,
       type: formData.get('type') as TransactionType,
-      amount: parseFloat(formData.get('amount') as string),
-      currency: formData.get('currency') as string || 'USD',
+      amount,
+      currency: 'KES',
       category: formData.get('category') as string,
       description: formData.get('description') as string,
       date: new Date(formData.get('date') as string),
       paymentMethod: formData.get('paymentMethod') as PaymentMethod,
-      tags: []
+      tags: [],
+      isShared: isSharedExpense
     };
 
     const updated = [...transactions, newTransaction];
     setTransactions(updated);
     saveTransactions(updated);
+
+    // Create expense split if shared
+    if (isSharedExpense && selectedRoommates.length > 0) {
+      try {
+        const activeRoommates = roommates.filter(r => selectedRoommates.includes(r.id));
+        const totalPeople = activeRoommates.length + 1; // +1 for user
+        
+        let participants: Array<{ roommate_id?: string; participant_name: string; amount_owed: number }> = [];
+        
+        if (splitMethod === 'equal') {
+          const perPersonAmount = amount / totalPeople;
+          participants = activeRoommates.map(r => ({
+            roommate_id: r.id,
+            participant_name: r.name,
+            amount_owed: perPersonAmount
+          }));
+        } else {
+          participants = activeRoommates.map(r => ({
+            roommate_id: r.id,
+            participant_name: r.name,
+            amount_owed: customSplits[r.id] || 0
+          }));
+        }
+
+        await createExpenseSplit(transactionId, amount, splitMethod, participants);
+        await loadData();
+        toast({ title: "Shared expense added successfully!" });
+      } catch (error) {
+        console.error('Error creating split:', error);
+        toast({ title: "Error creating expense split", variant: "destructive" });
+      }
+    } else {
+      toast({ title: "Transaction added successfully!" });
+    }
+
     setIsAddDialogOpen(false);
-    toast({ title: "Transaction added successfully!" });
+    setIsSharedExpense(false);
+    setSelectedRoommates([]);
+    setCustomSplits({});
     e.currentTarget.reset();
   };
 
@@ -123,7 +228,7 @@ export default function Budget() {
     
     const categories: Record<string, { budgeted: number; spent: number; percentage: number }> = {};
     
-    EXPENSE_CATEGORIES.forEach(category => {
+    ALL_EXPENSE_CATEGORIES.forEach(category => {
       const budgeted = parseFloat(formData.get(`budget-${category}`) as string) || 0;
       const spent = expensesByCategory[category] || 0;
       categories[category] = {
@@ -183,6 +288,74 @@ export default function Budget() {
     e.currentTarget.reset();
   };
 
+  const handleAddRoommate = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    try {
+      await addRoommate({
+        user_id: '', // Will be set by service
+        name: formData.get('name') as string,
+        email: formData.get('email') as string || undefined,
+        phone: formData.get('phone') as string || undefined,
+        is_active: true
+      });
+      await loadData();
+      setIsRoommateDialogOpen(false);
+      toast({ title: "Roommate added successfully!" });
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error('Error adding roommate:', error);
+      toast({ title: "Error adding roommate", variant: "destructive" });
+    }
+  };
+
+  const handleRemoveRoommate = async (id: string) => {
+    try {
+      await updateRoommate(id, { is_active: false });
+      await loadData();
+      toast({ title: "Roommate removed" });
+    } catch (error) {
+      console.error('Error removing roommate:', error);
+      toast({ title: "Error removing roommate", variant: "destructive" });
+    }
+  };
+
+  const handleMarkSettled = async (participantId: string, amountOwed: number) => {
+    try {
+      await markAsSettled(participantId, amountOwed);
+      await loadData();
+      toast({ title: "Payment marked as settled!" });
+    } catch (error) {
+      console.error('Error settling payment:', error);
+      toast({ title: "Error settling payment", variant: "destructive" });
+    }
+  };
+
+  const handleRecordSettlement = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    try {
+      await createSettlement({
+        payer_name: formData.get('payer') as string,
+        payee_name: 'You',
+        amount: parseFloat(formData.get('amount') as string),
+        currency: 'KES',
+        payment_method: formData.get('paymentMethod') as string,
+        notes: formData.get('notes') as string,
+        settlement_date: new Date()
+      });
+      await loadData();
+      setIsSettleDialogOpen(false);
+      toast({ title: "Settlement recorded!" });
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error('Error recording settlement:', error);
+      toast({ title: "Error recording settlement", variant: "destructive" });
+    }
+  };
+
   const getBudgetStatus = (percentage: number) => {
     if (percentage >= 100) return { color: 'bg-destructive', label: 'Over Budget' };
     if (percentage >= 90) return { color: 'bg-orange-500', label: 'Approaching Limit' };
@@ -225,21 +398,29 @@ export default function Budget() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Total Income</p>
             <TrendingUp className="text-success" size={20} />
           </div>
-          <p className="text-3xl font-bold text-success">KSh {totalIncome.toFixed(2)}</p>
+          <p className="text-2xl font-bold text-success">KES {totalIncome.toFixed(2)}</p>
         </Card>
 
         <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-sm text-muted-foreground">Total Expenses</p>
-            <TrendingDown className="text-destructive" size={20} />
+            <p className="text-sm text-muted-foreground">Shared Expenses</p>
+            <Users className="text-primary" size={20} />
           </div>
-          <p className="text-3xl font-bold text-destructive">KSh {totalExpenses.toFixed(2)}</p>
+          <p className="text-2xl font-bold text-primary">KES {sharedExpenses.toFixed(2)}</p>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm text-muted-foreground">Personal Expenses</p>
+            <TrendingDown className="text-orange-500" size={20} />
+          </div>
+          <p className="text-2xl font-bold text-orange-500">KES {personalExpenses.toFixed(2)}</p>
         </Card>
 
         <Card className="p-6">
@@ -247,35 +428,25 @@ export default function Budget() {
             <p className="text-sm text-muted-foreground">Net Savings</p>
             <DollarSign className={netSavings >= 0 ? "text-success" : "text-destructive"} size={20} />
           </div>
-          <p className={`text-3xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-            KSh {Math.abs(netSavings).toFixed(2)}
+          <p className={`text-2xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
+            KES {Math.abs(netSavings).toFixed(2)}
           </p>
         </Card>
 
         <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-sm text-muted-foreground">Budget Status</p>
-            <PieChart className="text-primary" size={20} />
+            <p className="text-sm text-muted-foreground">Amount Owed</p>
+            <Debt className="text-destructive" size={20} />
           </div>
-          <p className="text-lg font-semibold">
-            {currentBudget ? (
-              <Badge className={getBudgetStatus(
-                (totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100
-              ).color}>
-                {getBudgetStatus(
-                  (totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100
-                ).label}
-              </Badge>
-            ) : (
-              <span className="text-muted-foreground text-sm">No budget set</span>
-            )}
-          </p>
+          <p className="text-2xl font-bold text-destructive">KES {totalOwed.toFixed(2)}</p>
         </Card>
       </div>
 
       <Tabs defaultValue="transactions" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
+          <TabsTrigger value="roommates">Roommates</TabsTrigger>
+          <TabsTrigger value="settlements">Settlements</TabsTrigger>
           <TabsTrigger value="budget">Budget</TabsTrigger>
           <TabsTrigger value="goals">Goals</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
@@ -283,7 +454,7 @@ export default function Budget() {
 
         {/* Transactions Tab */}
         <TabsContent value="transactions" className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-3">
               <Select value={filterType} onValueChange={(v: any) => setFilterType(v)}>
                 <SelectTrigger className="w-40">
@@ -293,6 +464,8 @@ export default function Budget() {
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="income">Income</SelectItem>
                   <SelectItem value="expense">Expense</SelectItem>
+                  <SelectItem value="shared">Shared Only</SelectItem>
+                  <SelectItem value="personal">Personal Only</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -302,7 +475,7 @@ export default function Budget() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Categories</SelectItem>
-                  {[...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES].map(cat => (
+                  {[...INCOME_CATEGORIES, ...ALL_EXPENSE_CATEGORIES].map(cat => (
                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                   ))}
                 </SelectContent>
@@ -316,32 +489,29 @@ export default function Budget() {
                   Add Transaction
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-md">
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Add Transaction</DialogTitle>
                 </DialogHeader>
                 <form onSubmit={handleAddTransaction} className="space-y-4">
-                  <div>
-                    <Label>Type</Label>
-                    <Select name="type" defaultValue="expense" required>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="income">Income</SelectItem>
-                        <SelectItem value="expense">Expense</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Type</Label>
+                      <Select name="type" defaultValue="expense" required>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="income">Income</SelectItem>
+                          <SelectItem value="expense">Expense</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
 
-                  <div>
-                    <Label>Amount</Label>
-                    <Input name="amount" type="number" step="0.01" required />
-                  </div>
-
-                  <div>
-                    <Label>Currency</Label>
-                    <Input name="currency" defaultValue="KSH" required />
+                    <div>
+                      <Label>Amount (KES)</Label>
+                      <Input name="amount" type="number" step="0.01" required />
+                    </div>
                   </div>
 
                   <div>
@@ -351,12 +521,16 @@ export default function Budget() {
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="income-header" disabled>Income Categories</SelectItem>
+                        <SelectItem value="income-header" disabled className="font-semibold">Income Categories</SelectItem>
                         {INCOME_CATEGORIES.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                         ))}
-                        <SelectItem value="expense-header" disabled>Expense Categories</SelectItem>
-                        {EXPENSE_CATEGORIES.map(cat => (
+                        <SelectItem value="shared-header" disabled className="font-semibold">Shared Expense Categories</SelectItem>
+                        {SHARED_EXPENSE_CATEGORIES.map(cat => (
+                          <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                        ))}
+                        <SelectItem value="personal-header" disabled className="font-semibold">Personal Expense Categories</SelectItem>
+                        {PERSONAL_EXPENSE_CATEGORIES.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                         ))}
                       </SelectContent>
@@ -368,25 +542,103 @@ export default function Budget() {
                     <Input name="description" required />
                   </div>
 
-                  <div>
-                    <Label>Date</Label>
-                    <Input name="date" type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} required />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Date</Label>
+                      <Input name="date" type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} required />
+                    </div>
+
+                    <div>
+                      <Label>Payment Method</Label>
+                      <Select name="paymentMethod" defaultValue="mobile_money">
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="cash">Cash</SelectItem>
+                          <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                          <SelectItem value="mobile_money">M-Pesa</SelectItem>
+                          <SelectItem value="card">Card</SelectItem>
+                          <SelectItem value="other">Other</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
-                  <div>
-                    <Label>Payment Method</Label>
-                    <Select name="paymentMethod" defaultValue="cash">
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="cash">Cash</SelectItem>
-                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                        <SelectItem value="mobile_money">Mobile Money</SelectItem>
-                        <SelectItem value="card">Card</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  {/* Shared Expense Section */}
+                  <div className="border-t pt-4">
+                    <div className="flex items-center space-x-2 mb-4">
+                      <Checkbox 
+                        id="shared"
+                        checked={isSharedExpense}
+                        onCheckedChange={(checked) => setIsSharedExpense(checked as boolean)}
+                      />
+                      <Label htmlFor="shared" className="font-semibold">
+                        This is a shared expense with roommates
+                      </Label>
+                    </div>
+
+                    {isSharedExpense && roommates.filter(r => r.is_active).length > 0 && (
+                      <div className="space-y-4 pl-6">
+                        <div>
+                          <Label className="mb-2">Split with:</Label>
+                          <div className="space-y-2">
+                            {roommates.filter(r => r.is_active).map(roommate => (
+                              <div key={roommate.id} className="flex items-center space-x-2">
+                                <Checkbox
+                                  id={`roommate-${roommate.id}`}
+                                  checked={selectedRoommates.includes(roommate.id)}
+                                  onCheckedChange={(checked) => {
+                                    if (checked) {
+                                      setSelectedRoommates([...selectedRoommates, roommate.id]);
+                                    } else {
+                                      setSelectedRoommates(selectedRoommates.filter(id => id !== roommate.id));
+                                    }
+                                  }}
+                                />
+                                <Label htmlFor={`roommate-${roommate.id}`}>{roommate.name}</Label>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {selectedRoommates.length > 0 && (
+                          <div>
+                            <Label>Split Method</Label>
+                            <Select value={splitMethod} onValueChange={(v: any) => setSplitMethod(v)}>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="equal">Equal Split</SelectItem>
+                                <SelectItem value="custom">Custom Amounts</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        )}
+
+                        {splitMethod === 'custom' && selectedRoommates.length > 0 && (
+                          <div className="space-y-2">
+                            <Label>Custom amounts for each person:</Label>
+                            {roommates.filter(r => selectedRoommates.includes(r.id)).map(roommate => (
+                              <div key={roommate.id} className="flex items-center gap-2">
+                                <Label className="w-32">{roommate.name}</Label>
+                                <Input
+                                  type="number"
+                                  step="0.01"
+                                  placeholder="0.00"
+                                  value={customSplits[roommate.id] || ''}
+                                  onChange={(e) => setCustomSplits({
+                                    ...customSplits,
+                                    [roommate.id]: parseFloat(e.target.value) || 0
+                                  })}
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <Button type="submit" className="w-full">Add Transaction</Button>
@@ -411,12 +663,13 @@ export default function Budget() {
                       className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-1">
+                        <div className="flex items-center gap-3 mb-1 flex-wrap">
                           <h3 className="font-semibold">{transaction.description}</h3>
                           <Badge variant="outline">{transaction.category}</Badge>
                           <Badge className={transaction.type === 'income' ? 'bg-success' : 'bg-destructive'}>
                             {transaction.type}
                           </Badge>
+                          {transaction.isShared && <Badge className="bg-primary">Shared</Badge>}
                         </div>
                         <p className="text-sm text-muted-foreground">
                           {format(new Date(transaction.date), 'MMM d, yyyy')} • {transaction.paymentMethod}
@@ -424,7 +677,7 @@ export default function Budget() {
                       </div>
                       <div className="flex items-center gap-4">
                         <p className={`text-xl font-bold ${transaction.type === 'income' ? 'text-success' : 'text-destructive'}`}>
-                          {transaction.type === 'income' ? '+' : '-'}KSh {transaction.amount.toFixed(2)}
+                          {transaction.type === 'income' ? '+' : '-'}KES {transaction.amount.toFixed(2)}
                         </p>
                         <Button
                           variant="ghost"
@@ -439,6 +692,223 @@ export default function Budget() {
               )}
             </div>
           </Card>
+        </TabsContent>
+
+        {/* Roommates Tab */}
+        <TabsContent value="roommates" className="space-y-6">
+          <div className="flex justify-end">
+            <Dialog open={isRoommateDialogOpen} onOpenChange={setIsRoommateDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <UserPlus size={20} className="mr-2" />
+                  Add Roommate
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add Roommate</DialogTitle>
+                  <DialogDescription>
+                    Add a roommate to start splitting expenses
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleAddRoommate} className="space-y-4">
+                  <div>
+                    <Label>Name *</Label>
+                    <Input name="name" required placeholder="Full name" />
+                  </div>
+                  <div>
+                    <Label>Email</Label>
+                    <Input name="email" type="email" placeholder="email@example.com" />
+                  </div>
+                  <div>
+                    <Label>Phone</Label>
+                    <Input name="phone" placeholder="+254..." />
+                  </div>
+                  <Button type="submit" className="w-full">Add Roommate</Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {roommates.filter(r => r.is_active).length === 0 ? (
+              <Card className="col-span-full p-12 text-center">
+                <Users size={48} className="mx-auto mb-4 text-muted-foreground opacity-50" />
+                <p className="text-muted-foreground mb-4">No roommates added yet</p>
+                <Button onClick={() => setIsRoommateDialogOpen(true)}>Add Your First Roommate</Button>
+              </Card>
+            ) : (
+              roommates.filter(r => r.is_active).map(roommate => (
+                <Card key={roommate.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="font-semibold text-lg mb-1">{roommate.name}</h3>
+                      {roommate.email && (
+                        <p className="text-sm text-muted-foreground">{roommate.email}</p>
+                      )}
+                      {roommate.phone && (
+                        <p className="text-sm text-muted-foreground">{roommate.phone}</p>
+                      )}
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveRoommate(roommate.id)}
+                    >
+                      <UserMinus size={16} />
+                    </Button>
+                  </div>
+                  
+                  {/* Calculate owed amount for this roommate */}
+                  {balances[roommate.name] && (
+                    <div className="mt-4 pt-4 border-t">
+                      <p className="text-sm text-muted-foreground mb-1">Amount Owed:</p>
+                      <p className="text-xl font-bold text-destructive">
+                        KES {Object.values(balances[roommate.name]).reduce((sum, amt) => sum + amt, 0).toFixed(2)}
+                      </p>
+                    </div>
+                  )}
+                </Card>
+              ))
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Settlements Tab */}
+        <TabsContent value="settlements" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold mb-1">Outstanding Balances</h2>
+              <p className="text-sm text-muted-foreground">Track and settle shared expenses</p>
+            </div>
+            <Dialog open={isSettleDialogOpen} onOpenChange={setIsSettleDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <CheckCircle size={20} className="mr-2" />
+                  Record Payment
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Record Payment</DialogTitle>
+                  <DialogDescription>
+                    Record a payment received from a roommate
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleRecordSettlement} className="space-y-4">
+                  <div>
+                    <Label>Who Paid</Label>
+                    <Select name="payer" required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select roommate" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roommates.filter(r => r.is_active).map(r => (
+                          <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Amount (KES)</Label>
+                    <Input name="amount" type="number" step="0.01" required />
+                  </div>
+                  <div>
+                    <Label>Payment Method</Label>
+                    <Select name="paymentMethod" defaultValue="mobile_money">
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="cash">Cash</SelectItem>
+                        <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
+                        <SelectItem value="mobile_money">M-Pesa</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Notes (Optional)</Label>
+                    <Textarea name="notes" placeholder="Add any notes..." />
+                  </div>
+                  <Button type="submit" className="w-full">Record Payment</Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          {/* Outstanding Balances */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Object.entries(balances).map(([person, debts]) => (
+              <Card key={person} className="p-6">
+                <div className="flex items-start justify-between mb-4">
+                  <div>
+                    <h3 className="font-semibold text-lg mb-1">{person}</h3>
+                    <p className="text-sm text-muted-foreground">owes you</p>
+                  </div>
+                  <Receipt size={20} className="text-muted-foreground" />
+                </div>
+                <p className="text-3xl font-bold text-destructive mb-4">
+                  KES {Object.values(debts).reduce((sum, amt) => sum + amt, 0).toFixed(2)}
+                </p>
+                
+                {/* Show breakdown of individual unpaid expenses */}
+                {expenseSplits
+                  .filter(split => split.participants.some(p => p.participant_name === person && !p.is_settled))
+                  .map(split => (
+                    <div key={split.id} className="mb-2 pb-2 border-b last:border-0">
+                      {split.participants
+                        .filter(p => p.participant_name === person && !p.is_settled)
+                        .map(participant => (
+                          <div key={participant.id} className="flex justify-between items-center">
+                            <p className="text-sm text-muted-foreground">
+                              KES {participant.amount_owed.toFixed(2)} owed
+                            </p>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleMarkSettled(participant.id, participant.amount_owed)}
+                            >
+                              Mark Paid
+                            </Button>
+                          </div>
+                        ))}
+                    </div>
+                  ))}
+              </Card>
+            ))}
+            
+            {Object.keys(balances).length === 0 && (
+              <Card className="col-span-full p-12 text-center">
+                <CheckCircle size={48} className="mx-auto mb-4 text-success opacity-50" />
+                <p className="text-muted-foreground">All expenses are settled!</p>
+              </Card>
+            )}
+          </div>
+
+          {/* Settlement History */}
+          {settlements.length > 0 && (
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Payment History</h3>
+              <Card className="p-6">
+                <div className="space-y-3">
+                  {settlements.slice(0, 10).map(settlement => (
+                    <div key={settlement.id} className="flex items-center justify-between p-3 rounded-lg border">
+                      <div>
+                        <p className="font-medium">{settlement.payer_name} → {settlement.payee_name}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {format(new Date(settlement.settlement_date), 'MMM d, yyyy')}
+                        </p>
+                      </div>
+                      <p className="text-lg font-bold text-success">
+                        +KES {settlement.amount.toFixed(2)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
+          )}
         </TabsContent>
 
         {/* Budget Tab */}
@@ -459,18 +929,38 @@ export default function Budget() {
                   <p className="text-sm text-muted-foreground">
                     Set budget limits for each expense category
                   </p>
-                  {EXPENSE_CATEGORIES.map(category => (
-                    <div key={category}>
-                      <Label>{category}</Label>
-                      <Input
-                        name={`budget-${category}`}
-                        type="number"
-                        step="0.01"
-                        defaultValue={currentBudget?.categories[category]?.budgeted || 0}
-                        placeholder="0.00"
-                      />
-                    </div>
-                  ))}
+                  
+                  <div>
+                    <h4 className="font-semibold mb-2">Shared Expenses</h4>
+                    {SHARED_EXPENSE_CATEGORIES.map(category => (
+                      <div key={category} className="mb-3">
+                        <Label>{category}</Label>
+                        <Input
+                          name={`budget-${category}`}
+                          type="number"
+                          step="0.01"
+                          defaultValue={currentBudget?.categories[category]?.budgeted || 0}
+                          placeholder="0.00"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <h4 className="font-semibold mb-2">Personal Expenses</h4>
+                    {PERSONAL_EXPENSE_CATEGORIES.map(category => (
+                      <div key={category} className="mb-3">
+                        <Label>{category}</Label>
+                        <Input
+                          name={`budget-${category}`}
+                          type="number"
+                          step="0.01"
+                          defaultValue={currentBudget?.categories[category]?.budgeted || 0}
+                          placeholder="0.00"
+                        />
+                      </div>
+                    ))}
+                  </div>
                   <Button type="submit" className="w-full">Save Budget</Button>
                 </form>
               </DialogContent>
@@ -479,26 +969,30 @@ export default function Budget() {
 
           {currentBudget ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {EXPENSE_CATEGORIES.map(category => {
+              {ALL_EXPENSE_CATEGORIES.map(category => {
                 const categoryData = currentBudget.categories[category];
                 if (!categoryData || categoryData.budgeted === 0) return null;
 
                 const status = getBudgetStatus(categoryData.percentage);
+                const isShared = SHARED_EXPENSE_CATEGORIES.includes(category);
                 
                 return (
                   <Card key={category} className="p-6">
                     <div className="flex items-center justify-between mb-3">
-                      <h3 className="font-semibold">{category}</h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold">{category}</h3>
+                        {isShared && <Badge variant="outline" className="text-xs">Shared</Badge>}
+                      </div>
                       <Badge className={status.color}>{status.label}</Badge>
                     </div>
                       <div className="space-y-2">
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Spent</span>
-                          <span className="font-medium">KSh {categoryData.spent.toFixed(2)}</span>
+                          <span className="font-medium">KES {categoryData.spent.toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between text-sm">
                           <span className="text-muted-foreground">Budget</span>
-                          <span className="font-medium">KSh {categoryData.budgeted.toFixed(2)}</span>
+                          <span className="font-medium">KES {categoryData.budgeted.toFixed(2)}</span>
                         </div>
                       <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
                         <div
@@ -543,11 +1037,11 @@ export default function Budget() {
                     <Input name="name" required placeholder="e.g., New Laptop" />
                   </div>
                   <div>
-                    <Label>Target Amount</Label>
+                    <Label>Target Amount (KES)</Label>
                     <Input name="targetAmount" type="number" step="0.01" required />
                   </div>
                   <div>
-                    <Label>Current Amount</Label>
+                    <Label>Current Amount (KES)</Label>
                     <Input name="currentAmount" type="number" step="0.01" defaultValue="0" />
                   </div>
                   <div>
@@ -607,7 +1101,7 @@ export default function Budget() {
                     <div className="space-y-3">
                       <div className="flex justify-between">
                         <span className="text-sm text-muted-foreground">Progress</span>
-                        <span className="font-medium">KSh {goal.currentAmount.toFixed(2)} / KSh {goal.targetAmount.toFixed(2)}</span>
+                        <span className="font-medium">KES {goal.currentAmount.toFixed(2)} / KES {goal.targetAmount.toFixed(2)}</span>
                       </div>
                       
                       <div className="w-full bg-muted rounded-full h-3 overflow-hidden">
@@ -619,7 +1113,7 @@ export default function Budget() {
                       
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">{progress.toFixed(1)}% complete</span>
-                        <span className="text-muted-foreground">KSh {remaining.toFixed(2)} remaining</span>
+                        <span className="text-muted-foreground">KES {remaining.toFixed(2)} remaining</span>
                       </div>
                       
                       <p className="text-sm text-muted-foreground">
@@ -637,28 +1131,60 @@ export default function Budget() {
         <TabsContent value="analytics" className="space-y-6">
           <Card className="p-6">
             <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
-            <div className="space-y-3">
-              {EXPENSE_CATEGORIES.map(category => {
-                const amount = expensesByCategory[category] || 0;
-                if (amount === 0) return null;
-                
-                const percentage = totalExpenses > 0 ? (amount / totalExpenses) * 100 : 0;
-                
-                return (
-                  <div key={category}>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-sm">{category}</span>
-                      <span className="text-sm font-medium">KSh {amount.toFixed(2)} ({percentage.toFixed(1)}%)</span>
-                    </div>
-                    <div className="w-full bg-muted rounded-full h-2">
-                      <div
-                        className="h-full bg-primary rounded-full transition-all"
-                        style={{ width: `${percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <h4 className="font-medium mb-3">Shared Expenses</h4>
+                <div className="space-y-3">
+                  {SHARED_EXPENSE_CATEGORIES.map(category => {
+                    const amount = expensesByCategory[category] || 0;
+                    if (amount === 0) return null;
+                    
+                    const percentage = sharedExpenses > 0 ? (amount / sharedExpenses) * 100 : 0;
+                    
+                    return (
+                      <div key={category}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-sm">{category}</span>
+                          <span className="text-sm font-medium">KES {amount.toFixed(2)} ({percentage.toFixed(1)}%)</span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div
+                            className="h-full bg-primary rounded-full transition-all"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-medium mb-3">Personal Expenses</h4>
+                <div className="space-y-3">
+                  {PERSONAL_EXPENSE_CATEGORIES.map(category => {
+                    const amount = expensesByCategory[category] || 0;
+                    if (amount === 0) return null;
+                    
+                    const percentage = personalExpenses > 0 ? (amount / personalExpenses) * 100 : 0;
+                    
+                    return (
+                      <div key={category}>
+                        <div className="flex justify-between mb-1">
+                          <span className="text-sm">{category}</span>
+                          <span className="text-sm font-medium">KES {amount.toFixed(2)} ({percentage.toFixed(1)}%)</span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div
+                            className="h-full bg-orange-500 rounded-full transition-all"
+                            style={{ width: `${percentage}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </Card>
 
@@ -677,17 +1203,21 @@ export default function Budget() {
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Expense Transactions</span>
-                  <span className="font-medium text-destructive">
-                    {monthTransactions.filter(t => t.type === 'expense').length}
+                  <span className="text-muted-foreground">Shared Transactions</span>
+                  <span className="font-medium text-primary">
+                    {monthTransactions.filter(t => t.isShared).length}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Average Expense</span>
+                  <span className="text-muted-foreground">Personal Transactions</span>
+                  <span className="font-medium text-orange-500">
+                    {monthTransactions.filter(t => !t.isShared && t.type === 'expense').length}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Active Roommates</span>
                   <span className="font-medium">
-                    KSh {monthTransactions.filter(t => t.type === 'expense').length > 0
-                      ? (totalExpenses / monthTransactions.filter(t => t.type === 'expense').length).toFixed(2)
-                      : '0.00'}
+                    {roommates.filter(r => r.is_active).length}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -715,24 +1245,28 @@ export default function Budget() {
                   <div className="flex items-start gap-3 p-3 bg-success/10 rounded-lg">
                     <Target className="text-success flex-shrink-0 mt-0.5" size={20} />
                     <p className="text-sm">
-                      Great job! You saved KSh {netSavings.toFixed(2)} this month.
+                      Great job! You saved KES {netSavings.toFixed(2)} this month.
                     </p>
                   </div>
                 )}
 
-                {Object.entries(expensesByCategory)
-                  .sort(([, a], [, b]) => b - a)
-                  .slice(0, 1)
-                  .map(([category, amount]) => (
-                    amount > 0 && (
-                      <div key={category} className="flex items-start gap-3 p-3 bg-primary/10 rounded-lg">
-                        <PieChart className="text-primary flex-shrink-0 mt-0.5" size={20} />
-                        <p className="text-sm">
-                          Your largest expense is {category} at KSh {amount.toFixed(2)}.
-                        </p>
-                      </div>
-                    )
-                  ))}
+                {totalOwed > 0 && (
+                  <div className="flex items-start gap-3 p-3 bg-orange-500/10 rounded-lg">
+                    <Users className="text-orange-500 flex-shrink-0 mt-0.5" size={20} />
+                    <p className="text-sm">
+                      Your roommates owe you KES {totalOwed.toFixed(2)} in total.
+                    </p>
+                  </div>
+                )}
+
+                {sharedExpenses > personalExpenses && (
+                  <div className="flex items-start gap-3 p-3 bg-primary/10 rounded-lg">
+                    <PieChart className="text-primary flex-shrink-0 mt-0.5" size={20} />
+                    <p className="text-sm">
+                      Shared expenses (KES {sharedExpenses.toFixed(2)}) are higher than personal expenses this month.
+                    </p>
+                  </div>
+                )}
               </div>
             </Card>
           </div>

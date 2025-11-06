@@ -90,6 +90,59 @@ export interface Transaction {
   receiptUrl?: string;
   tags?: string[];
   splitWith?: string[];
+  isShared?: boolean;
+  splitDetails?: ExpenseSplit;
+}
+
+export type SplitMethod = 'equal' | 'percentage' | 'custom';
+
+export interface Roommate {
+  id: string;
+  user_id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  avatar_url?: string;
+  move_in_date?: Date;
+  is_active: boolean;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface ExpenseSplit {
+  id: string;
+  user_id: string;
+  transaction_id: string;
+  is_shared: boolean;
+  split_method: SplitMethod;
+  total_amount: number;
+  participants: SplitParticipant[];
+  created_at: Date;
+}
+
+export interface SplitParticipant {
+  id: string;
+  split_id: string;
+  roommate_id?: string;
+  participant_name: string;
+  amount_owed: number;
+  amount_paid: number;
+  is_settled: boolean;
+  settled_at?: Date;
+  created_at: Date;
+}
+
+export interface Settlement {
+  id: string;
+  user_id: string;
+  payer_name: string;
+  payee_name: string;
+  amount: number;
+  currency: string;
+  payment_method?: string;
+  notes?: string;
+  settlement_date: Date;
+  created_at: Date;
 }
 
 export interface BudgetCategory {

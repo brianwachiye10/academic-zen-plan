@@ -159,6 +159,36 @@ export type Database = {
         }
         Relationships: []
       }
+      expense_splits: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_shared: boolean | null
+          split_method: string | null
+          total_amount: number
+          transaction_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_shared?: boolean | null
+          split_method?: string | null
+          total_amount: number
+          transaction_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_shared?: boolean | null
+          split_method?: string | null
+          total_amount?: number
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           content: string | null
@@ -196,6 +226,135 @@ export type Database = {
             columns: ["course_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      roommates: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          email: string | null
+          id: string
+          is_active: boolean | null
+          move_in_date: string | null
+          name: string
+          phone: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          move_in_date?: string | null
+          name: string
+          phone?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          is_active?: boolean | null
+          move_in_date?: string | null
+          name?: string
+          phone?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      settlements: {
+        Row: {
+          amount: number
+          created_at: string | null
+          currency: string | null
+          id: string
+          notes: string | null
+          payee_name: string
+          payer_name: string
+          payment_method: string | null
+          settlement_date: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          notes?: string | null
+          payee_name: string
+          payer_name: string
+          payment_method?: string | null
+          settlement_date?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          currency?: string | null
+          id?: string
+          notes?: string | null
+          payee_name?: string
+          payer_name?: string
+          payment_method?: string | null
+          settlement_date?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      split_participants: {
+        Row: {
+          amount_owed: number
+          amount_paid: number | null
+          created_at: string | null
+          id: string
+          is_settled: boolean | null
+          participant_name: string
+          roommate_id: string | null
+          settled_at: string | null
+          split_id: string
+        }
+        Insert: {
+          amount_owed: number
+          amount_paid?: number | null
+          created_at?: string | null
+          id?: string
+          is_settled?: boolean | null
+          participant_name: string
+          roommate_id?: string | null
+          settled_at?: string | null
+          split_id: string
+        }
+        Update: {
+          amount_owed?: number
+          amount_paid?: number | null
+          created_at?: string | null
+          id?: string
+          is_settled?: boolean | null
+          participant_name?: string
+          roommate_id?: string | null
+          settled_at?: string | null
+          split_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "split_participants_roommate_id_fkey"
+            columns: ["roommate_id"]
+            isOneToOne: false
+            referencedRelation: "roommates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "split_participants_split_id_fkey"
+            columns: ["split_id"]
+            isOneToOne: false
+            referencedRelation: "expense_splits"
             referencedColumns: ["id"]
           },
         ]
