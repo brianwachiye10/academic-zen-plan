@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { format, startOfMonth, endOfMonth, subMonths, addMonths, isWithinInterval } from 'date-fns';
+import { format, startOfMonth, endOfMonth, subMonths, addMonths, isWithinInterval, addDays, addWeeks, addYears } from 'date-fns';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -16,7 +16,10 @@ import {
   UserPlus,
   UserMinus,
   Receipt,
-  TrendingDown as Debt
+  TrendingDown as Debt,
+  Repeat,
+  Power,
+  PowerOff
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,7 +30,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getTransactions, saveTransactions, getBudgets, saveBudgets, getFinancialGoals, saveFinancialGoals } from '@/lib/storage';
-import { Transaction, MonthlyBudget, FinancialGoal, TransactionType, PaymentMethod, Roommate, ExpenseSplit } from '@/types';
+import { Transaction, MonthlyBudget, FinancialGoal, TransactionType, PaymentMethod, Roommate, ExpenseSplit, RecurringExpense, RecurringFrequency } from '@/types';
 import { toast } from '@/hooks/use-toast';
 import { 
   getRoommates, 
@@ -39,7 +42,12 @@ import {
   markAsSettled,
   getSettlements,
   createSettlement,
-  calculateBalances
+  calculateBalances,
+  getRecurringExpenses,
+  createRecurringExpense,
+  updateRecurringExpense,
+  deleteRecurringExpense,
+  toggleRecurringExpense
 } from '@/services/roommateService';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,6 +67,7 @@ export default function Budget() {
   const [roommates, setRoommates] = useState<Roommate[]>([]);
   const [expenseSplits, setExpenseSplits] = useState<ExpenseSplit[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
+  const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>([]);
   
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -66,6 +75,7 @@ export default function Budget() {
   const [isGoalDialogOpen, setIsGoalDialogOpen] = useState(false);
   const [isRoommateDialogOpen, setIsRoommateDialogOpen] = useState(false);
   const [isSettleDialogOpen, setIsSettleDialogOpen] = useState(false);
+  const [isRecurringDialogOpen, setIsRecurringDialogOpen] = useState(false);
   
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense' | 'shared' | 'personal'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -86,14 +96,16 @@ export default function Budget() {
     setGoals(getFinancialGoals());
     
     try {
-      const [roommatesData, splitsData, settlementsData] = await Promise.all([
+      const [roommatesData, splitsData, settlementsData, recurringData] = await Promise.all([
         getRoommates(),
         getExpenseSplits(),
-        getSettlements()
+        getSettlements(),
+        getRecurringExpenses()
       ]);
       setRoommates(roommatesData);
       setExpenseSplits(splitsData);
       setSettlements(settlementsData);
+      setRecurringExpenses(recurringData);
     } catch (error) {
       console.error('Error loading data:', error);
     }
@@ -356,6 +368,88 @@ export default function Budget() {
     }
   };
 
+  const handleAddRecurringExpense = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    try {
+      const amount = parseFloat(formData.get('amount') as string);
+      const frequency = formData.get('frequency') as RecurringFrequency;
+      const startDate = new Date(formData.get('startDate') as string);
+      const splitMethod = formData.get('splitMethod') as 'equal' | 'custom';
+      
+      // Get selected roommate checkboxes
+      const form = e.currentTarget;
+      const checkboxes = form.querySelectorAll('input[name="participants"]:checked');
+      const selectedRoommateIds = Array.from(checkboxes).map((cb: any) => cb.value);
+      
+      if (selectedRoommateIds.length === 0) {
+        toast({ title: "Please select at least one roommate", variant: "destructive" });
+        return;
+      }
+      
+      // Calculate next occurrence
+      let nextOccurrence = new Date(startDate);
+      if (frequency === 'daily') nextOccurrence = addDays(startDate, 1);
+      else if (frequency === 'weekly') nextOccurrence = addWeeks(startDate, 1);
+      else if (frequency === 'monthly') nextOccurrence = addMonths(startDate, 1);
+      else if (frequency === 'yearly') nextOccurrence = addYears(startDate, 1);
+      
+      // Create participants
+      const participantRoommates = roommates.filter(r => selectedRoommateIds.includes(r.id));
+      const amountPerPerson = splitMethod === 'equal' ? amount / participantRoommates.length : 0;
+      
+      const participants = participantRoommates.map(roommate => ({
+        roommate_id: roommate.id,
+        participant_name: roommate.name,
+        amount_owed: amountPerPerson
+      }));
+      
+      await createRecurringExpense({
+        name: formData.get('name') as string,
+        amount,
+        currency: 'KES',
+        frequency,
+        start_date: startDate,
+        next_occurrence: nextOccurrence,
+        split_method: splitMethod,
+        is_active: true,
+        category: formData.get('category') as string,
+        notes: formData.get('notes') as string || undefined
+      }, participants);
+      
+      await loadData();
+      setIsRecurringDialogOpen(false);
+      toast({ title: "Recurring expense created successfully!" });
+      e.currentTarget.reset();
+    } catch (error) {
+      console.error('Error creating recurring expense:', error);
+      toast({ title: "Failed to create recurring expense", variant: "destructive" });
+    }
+  };
+
+  const handleToggleRecurring = async (id: string, isActive: boolean) => {
+    try {
+      await toggleRecurringExpense(id, !isActive);
+      await loadData();
+      toast({ title: `Recurring expense ${!isActive ? 'activated' : 'paused'} successfully!` });
+    } catch (error) {
+      console.error('Error toggling recurring expense:', error);
+      toast({ title: "Failed to toggle recurring expense", variant: "destructive" });
+    }
+  };
+
+  const handleDeleteRecurringExpense = async (id: string) => {
+    try {
+      await deleteRecurringExpense(id);
+      await loadData();
+      toast({ title: "Recurring expense deleted successfully!" });
+    } catch (error) {
+      console.error('Error deleting recurring expense:', error);
+      toast({ title: "Failed to delete recurring expense", variant: "destructive" });
+    }
+  };
+
   const getBudgetStatus = (percentage: number) => {
     if (percentage >= 100) return { color: 'bg-destructive', label: 'Over Budget' };
     if (percentage >= 90) return { color: 'bg-orange-500', label: 'Approaching Limit' };
@@ -443,9 +537,10 @@ export default function Budget() {
       </div>
 
       <Tabs defaultValue="transactions" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="roommates">Roommates</TabsTrigger>
+          <TabsTrigger value="recurring">Recurring</TabsTrigger>
           <TabsTrigger value="settlements">Settlements</TabsTrigger>
           <TabsTrigger value="budget">Budget</TabsTrigger>
           <TabsTrigger value="goals">Goals</TabsTrigger>
@@ -772,6 +867,226 @@ export default function Budget() {
               ))
             )}
           </div>
+        </TabsContent>
+
+        {/* Recurring Expenses Tab */}
+        <TabsContent value="recurring" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold mb-1">Recurring Expenses</h2>
+              <p className="text-sm text-muted-foreground">Automate monthly bills and shared costs</p>
+            </div>
+            <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <Repeat size={20} className="mr-2" />
+                  Add Recurring Expense
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Add Recurring Expense</DialogTitle>
+                  <DialogDescription>
+                    Set up automatic expense splits that repeat on a schedule
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleAddRecurringExpense} className="space-y-4">
+                  <div>
+                    <Label>Expense Name *</Label>
+                    <Input name="name" required placeholder="e.g., Monthly Rent" />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Amount (KES) *</Label>
+                      <Input name="amount" type="number" step="0.01" required />
+                    </div>
+                    <div>
+                      <Label>Category</Label>
+                      <Select name="category" defaultValue="Rent">
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SHARED_EXPENSE_CATEGORIES.map(cat => (
+                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label>Frequency *</Label>
+                      <Select name="frequency" defaultValue="monthly" required>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="daily">Daily</SelectItem>
+                          <SelectItem value="weekly">Weekly</SelectItem>
+                          <SelectItem value="monthly">Monthly</SelectItem>
+                          <SelectItem value="yearly">Yearly</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label>Start Date *</Label>
+                      <Input name="startDate" type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} required />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label className="mb-2 block">Split With Roommates *</Label>
+                    <div className="border rounded-lg p-4 space-y-2 max-h-48 overflow-y-auto">
+                      {roommates.filter(r => r.is_active).length === 0 ? (
+                        <p className="text-sm text-muted-foreground">No active roommates. Add roommates first.</p>
+                      ) : (
+                        roommates.filter(r => r.is_active).map(roommate => (
+                          <div key={roommate.id} className="flex items-center space-x-2">
+                            <Checkbox 
+                              id={`recurring-${roommate.id}`}
+                              value={roommate.id}
+                              name="participants"
+                            />
+                            <Label htmlFor={`recurring-${roommate.id}`} className="cursor-pointer">
+                              {roommate.name}
+                            </Label>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                    <input 
+                      type="hidden" 
+                      name="selectedRoommates" 
+                      value={JSON.stringify(
+                        Array.from(document.querySelectorAll('input[name="participants"]:checked'))
+                          .map((el: any) => el.value)
+                      )}
+                    />
+                  </div>
+
+                  <div>
+                    <Label>Split Method</Label>
+                    <Select name="splitMethod" defaultValue="equal">
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="equal">Equal Split</SelectItem>
+                        <SelectItem value="custom">Custom Amounts</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label>Notes (Optional)</Label>
+                    <Textarea name="notes" placeholder="Additional details..." />
+                  </div>
+
+                  <Button type="submit" className="w-full">Create Recurring Expense</Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {recurringExpenses.length === 0 ? (
+              <Card className="col-span-full p-12 text-center">
+                <Repeat size={48} className="mx-auto mb-4 text-muted-foreground opacity-50" />
+                <p className="text-muted-foreground mb-4">No recurring expenses set up yet</p>
+                <Button onClick={() => setIsRecurringDialogOpen(true)}>Add Your First Recurring Expense</Button>
+              </Card>
+            ) : (
+              recurringExpenses.map(expense => (
+                <Card key={expense.id} className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-semibold text-lg">{expense.name}</h3>
+                        <Badge variant={expense.is_active ? "default" : "secondary"}>
+                          {expense.is_active ? 'Active' : 'Paused'}
+                        </Badge>
+                      </div>
+                      {expense.category && (
+                        <Badge variant="outline" className="mr-2">{expense.category}</Badge>
+                      )}
+                      <Badge variant="outline">{expense.frequency}</Badge>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleToggleRecurring(expense.id, expense.is_active)}
+                        title={expense.is_active ? 'Pause' : 'Activate'}
+                      >
+                        {expense.is_active ? <PowerOff size={16} /> : <Power size={16} />}
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleDeleteRecurringExpense(expense.id)}
+                      >
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-3xl font-bold text-primary mb-1">
+                        KES {expense.amount.toFixed(2)}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        per {expense.frequency === 'monthly' ? 'month' : expense.frequency === 'weekly' ? 'week' : expense.frequency === 'yearly' ? 'year' : 'day'}
+                      </p>
+                    </div>
+
+                    <div className="pt-3 border-t">
+                      <p className="text-sm text-muted-foreground mb-2">Next occurrence:</p>
+                      <p className="font-medium">{format(new Date(expense.next_occurrence), 'MMM d, yyyy')}</p>
+                    </div>
+
+                    {expense.participants && expense.participants.length > 0 && (
+                      <div className="pt-3 border-t">
+                        <p className="text-sm text-muted-foreground mb-2">Split among:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {expense.participants.map(participant => (
+                            <div key={participant.id} className="flex items-center gap-1">
+                              <Badge variant="secondary" className="text-xs">
+                                {participant.participant_name}: KES {participant.amount_owed.toFixed(2)}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {expense.notes && (
+                      <div className="pt-3 border-t">
+                        <p className="text-sm text-muted-foreground">{expense.notes}</p>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+
+          <Card className="p-6 bg-muted/50">
+            <div className="flex items-start gap-3">
+              <AlertCircle size={20} className="text-primary mt-0.5" />
+              <div>
+                <h3 className="font-semibold mb-1">How Recurring Expenses Work</h3>
+                <p className="text-sm text-muted-foreground">
+                  Recurring expenses automatically create new expense splits based on your schedule. 
+                  The system processes these expenses daily and creates transactions with splits for each roommate.
+                  You can pause or delete recurring expenses at any time.
+                </p>
+              </div>
+            </div>
+          </Card>
         </TabsContent>
 
         {/* Settlements Tab */}

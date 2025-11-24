@@ -145,6 +145,36 @@ export interface Settlement {
   created_at: Date;
 }
 
+export type RecurringFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface RecurringExpenseParticipant {
+  id: string;
+  recurring_expense_id: string;
+  roommate_id?: string;
+  participant_name: string;
+  amount_owed: number;
+  created_at: Date;
+}
+
+export interface RecurringExpense {
+  id: string;
+  user_id: string;
+  name: string;
+  amount: number;
+  currency: string;
+  frequency: RecurringFrequency;
+  start_date: Date;
+  end_date?: Date;
+  next_occurrence: Date;
+  split_method: SplitMethod;
+  is_active: boolean;
+  category?: string;
+  notes?: string;
+  created_at: Date;
+  updated_at: Date;
+  participants?: RecurringExpenseParticipant[];
+}
+
 export interface BudgetCategory {
   budgeted: number;
   spent: number;

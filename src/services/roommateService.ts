@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { Roommate, ExpenseSplit, SplitParticipant, Settlement } from '@/types';
+import { Roommate, ExpenseSplit, SplitParticipant, Settlement, RecurringExpense, RecurringExpenseParticipant, RecurringFrequency, SplitMethod } from '@/types';
 
 // Roommates
 export async function getRoommates(): Promise<Roommate[]> {
@@ -250,4 +250,149 @@ export function calculateBalances(splits: ExpenseSplit[]): Record<string, Record
   });
   
   return balances;
+}
+
+// Recurring Expenses
+export async function getRecurringExpenses(): Promise<RecurringExpense[]> {
+  const { data: expenses, error } = await supabase
+    .from('recurring_expenses')
+    .select(`
+      *,
+      participants:recurring_expense_participants(*)
+    `)
+    .order('created_at', { ascending: false });
+  
+  if (error) throw error;
+  return (expenses || []).map(expense => ({
+    ...expense,
+    frequency: expense.frequency as RecurringFrequency,
+    split_method: expense.split_method as SplitMethod,
+    start_date: new Date(expense.start_date),
+    end_date: expense.end_date ? new Date(expense.end_date) : undefined,
+    next_occurrence: new Date(expense.next_occurrence),
+    created_at: new Date(expense.created_at),
+    updated_at: new Date(expense.updated_at),
+    participants: (expense.participants || []).map((p: any) => ({
+      ...p,
+      created_at: new Date(p.created_at)
+    }))
+  }));
+}
+
+export async function createRecurringExpense(
+  expense: Omit<RecurringExpense, 'id' | 'user_id' | 'created_at' | 'updated_at' | 'participants'>,
+  participants: Array<{ roommate_id?: string; participant_name: string; amount_owed: number }>
+): Promise<RecurringExpense> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  const { data: recurringExpense, error: expenseError } = await supabase
+    .from('recurring_expenses')
+    .insert({
+      user_id: user.id,
+      name: expense.name,
+      amount: expense.amount,
+      currency: expense.currency,
+      frequency: expense.frequency,
+      start_date: expense.start_date.toISOString(),
+      end_date: expense.end_date?.toISOString(),
+      next_occurrence: expense.next_occurrence.toISOString(),
+      split_method: expense.split_method,
+      is_active: expense.is_active,
+      category: expense.category,
+      notes: expense.notes
+    })
+    .select()
+    .single();
+  
+  if (expenseError) throw expenseError;
+
+  const participantsData = participants.map(p => ({
+    recurring_expense_id: recurringExpense.id,
+    roommate_id: p.roommate_id,
+    participant_name: p.participant_name,
+    amount_owed: p.amount_owed
+  }));
+
+  const { data: participantsResult, error: participantsError } = await supabase
+    .from('recurring_expense_participants')
+    .insert(participantsData)
+    .select();
+  
+  if (participantsError) throw participantsError;
+
+  return {
+    ...recurringExpense,
+    frequency: recurringExpense.frequency as RecurringFrequency,
+    split_method: recurringExpense.split_method as SplitMethod,
+    start_date: new Date(recurringExpense.start_date),
+    end_date: recurringExpense.end_date ? new Date(recurringExpense.end_date) : undefined,
+    next_occurrence: new Date(recurringExpense.next_occurrence),
+    created_at: new Date(recurringExpense.created_at),
+    updated_at: new Date(recurringExpense.updated_at),
+    participants: (participantsResult || []).map((p: any) => ({
+      ...p,
+      created_at: new Date(p.created_at)
+    }))
+  };
+}
+
+export async function updateRecurringExpense(
+  id: string,
+  updates: Partial<RecurringExpense>
+): Promise<RecurringExpense> {
+  const updateData: any = { ...updates };
+  if (updates.start_date) updateData.start_date = updates.start_date.toISOString();
+  if (updates.end_date) updateData.end_date = updates.end_date.toISOString();
+  if (updates.next_occurrence) updateData.next_occurrence = updates.next_occurrence.toISOString();
+  
+  delete updateData.created_at;
+  delete updateData.updated_at;
+  delete updateData.id;
+  delete updateData.user_id;
+  delete updateData.participants;
+  
+  const { data, error } = await supabase
+    .from('recurring_expenses')
+    .update(updateData)
+    .eq('id', id)
+    .select(`
+      *,
+      participants:recurring_expense_participants(*)
+    `)
+    .single();
+  
+  if (error) throw error;
+  return {
+    ...data,
+    frequency: data.frequency as RecurringFrequency,
+    split_method: data.split_method as SplitMethod,
+    start_date: new Date(data.start_date),
+    end_date: data.end_date ? new Date(data.end_date) : undefined,
+    next_occurrence: new Date(data.next_occurrence),
+    created_at: new Date(data.created_at),
+    updated_at: new Date(data.updated_at),
+    participants: (data.participants || []).map((p: any) => ({
+      ...p,
+      created_at: new Date(p.created_at)
+    }))
+  };
+}
+
+export async function deleteRecurringExpense(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('recurring_expenses')
+    .delete()
+    .eq('id', id);
+  
+  if (error) throw error;
+}
+
+export async function toggleRecurringExpense(id: string, isActive: boolean): Promise<void> {
+  const { error } = await supabase
+    .from('recurring_expenses')
+    .update({ is_active: isActive })
+    .eq('id', id);
+  
+  if (error) throw error;
 }
