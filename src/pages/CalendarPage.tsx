@@ -70,14 +70,27 @@ export default function CalendarPage() {
     const formData = new FormData(e.currentTarget);
 
     const courseIdValue = formData.get('courseId') as string;
+    const eventDate = formData.get('eventDate') as string;
+    const startTime = formData.get('startTime') as string;
+    const endTime = formData.get('endTime') as string;
+
+    // Combine date and time
+    const startDateTime = new Date(`${eventDate}T${startTime}`);
+    const endDateTime = new Date(`${eventDate}T${endTime}`);
+
+    // Validate that end time is after start time
+    if (endDateTime <= startDateTime) {
+      toast.error('End time must be after start time');
+      return;
+    }
 
     const newEvent: CalendarEvent = {
       id: editingEvent?.id || crypto.randomUUID(),
       title: formData.get('title') as string,
       description: formData.get('description') as string,
       category: formData.get('category') as EventCategory,
-      startDate: new Date(formData.get('startDate') as string),
-      endDate: new Date(formData.get('endDate') as string),
+      startDate: startDateTime,
+      endDate: endDateTime,
       location: formData.get('location') as string,
       courseId: courseIdValue === 'none' ? undefined : courseIdValue,
       priority: formData.get('priority') as Priority,
@@ -199,27 +212,44 @@ export default function CalendarPage() {
                 </Select>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-4 p-4 rounded-lg bg-muted/50">
                 <div>
-                  <Label htmlFor="startDate">Start Date & Time *</Label>
+                  <Label htmlFor="eventDate" className="text-base font-semibold">Event Date *</Label>
                   <Input
-                    id="startDate"
-                    name="startDate"
-                    type="datetime-local"
-                    defaultValue={editingEvent ? format(new Date(editingEvent.startDate), "yyyy-MM-dd'T'HH:mm") : ''}
+                    id="eventDate"
+                    name="eventDate"
+                    type="date"
+                    defaultValue={editingEvent ? format(new Date(editingEvent.startDate), "yyyy-MM-dd") : ''}
                     required
+                    className="mt-1"
                   />
                 </div>
-                <div>
-                  <Label htmlFor="endDate">End Date & Time *</Label>
-                  <Input
-                    id="endDate"
-                    name="endDate"
-                    type="datetime-local"
-                    defaultValue={editingEvent ? format(new Date(editingEvent.endDate), "yyyy-MM-dd'T'HH:mm") : ''}
-                    required
-                  />
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="startTime" className="text-sm font-medium">Start Time *</Label>
+                    <Input
+                      id="startTime"
+                      name="startTime"
+                      type="time"
+                      defaultValue={editingEvent ? format(new Date(editingEvent.startDate), "HH:mm") : ''}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="endTime" className="text-sm font-medium">End Time *</Label>
+                    <Input
+                      id="endTime"
+                      name="endTime"
+                      type="time"
+                      defaultValue={editingEvent ? format(new Date(editingEvent.endDate), "HH:mm") : ''}
+                      required
+                      className="mt-1"
+                    />
+                  </div>
                 </div>
+                <p className="text-xs text-muted-foreground">Set when your event starts and ends</p>
               </div>
 
               <div>
