@@ -57,11 +57,11 @@ export const AddDebtDialog = ({ onSuccess }: AddDebtDialogProps) => {
           Record Debt
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Record New Debt</DialogTitle>
+          <DialogTitle className="text-lg md:text-xl">Record New Debt</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
           <div>
             <Label>Type</Label>
             <RadioGroup value={isOwedToMe ? 'owed-to-me' : 'i-owe'} onValueChange={(v) => setIsOwedToMe(v === 'owed-to-me')}>

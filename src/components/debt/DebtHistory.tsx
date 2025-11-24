@@ -20,37 +20,37 @@ export const DebtHistory = ({ debts }: DebtHistoryProps) => {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 md:space-y-4">
       {debtsWithSettlements.map(debt => (
-        <Card key={debt.id} className="p-4">
-          <div className="flex items-start justify-between mb-3">
-            <div>
-              <h3 className="font-semibold">{debt.person_name}</h3>
-              <p className="text-sm text-muted-foreground">{debt.description}</p>
+        <Card key={debt.id} className="p-3 md:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+            <div className="flex-1">
+              <h3 className="font-semibold text-base md:text-lg">{debt.person_name}</h3>
+              <p className="text-xs md:text-sm text-muted-foreground">{debt.description}</p>
             </div>
-            <div className="text-right">
-              <p className="text-sm text-muted-foreground">Original Amount</p>
-              <p className="font-semibold">KES {Number(debt.original_amount).toFixed(2)}</p>
+            <div className="text-left sm:text-right">
+              <p className="text-xs md:text-sm text-muted-foreground">Original Amount</p>
+              <p className="font-semibold text-sm md:text-base">KES {Number(debt.original_amount).toFixed(2)}</p>
             </div>
           </div>
 
           <div className="border-t pt-3 space-y-2">
-            <p className="text-sm font-medium mb-2">Payment History:</p>
+            <p className="text-xs md:text-sm font-medium mb-2">Payment History:</p>
             {debt.settlements?.map(settlement => (
-              <div key={settlement.id} className="flex items-center justify-between py-2 px-3 bg-muted rounded-lg">
-                <div className="flex items-center gap-3">
-                  <DollarSign size={16} className="text-success" />
-                  <div>
-                    <p className="font-medium">KES {Number(settlement.amount).toFixed(2)}</p>
+              <div key={settlement.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-2 px-3 bg-muted rounded-lg">
+                <div className="flex items-start gap-2 sm:gap-3 flex-1">
+                  <DollarSign size={16} className="text-success shrink-0 mt-0.5" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm md:text-base">KES {Number(settlement.amount).toFixed(2)}</p>
                     {settlement.payment_method && (
                       <p className="text-xs text-muted-foreground">{settlement.payment_method}</p>
                     )}
                     {settlement.notes && (
-                      <p className="text-xs text-muted-foreground italic">{settlement.notes}</p>
+                      <p className="text-xs text-muted-foreground italic truncate">{settlement.notes}</p>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
                   <Calendar size={12} />
                   {format(new Date(settlement.settled_at), 'MMM dd, yyyy')}
                 </div>

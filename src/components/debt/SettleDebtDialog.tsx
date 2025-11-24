@@ -62,15 +62,15 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
           Settle
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Record Payment</DialogTitle>
+          <DialogTitle className="text-lg md:text-xl">Record Payment</DialogTitle>
         </DialogHeader>
-        <div className="mb-4 p-3 bg-muted rounded-lg">
-          <p className="text-sm text-muted-foreground">Outstanding Amount</p>
-          <p className="text-xl font-bold">KES {Number(debt.amount).toFixed(2)}</p>
+        <div className="mb-3 md:mb-4 p-3 bg-muted rounded-lg">
+          <p className="text-xs md:text-sm text-muted-foreground">Outstanding Amount</p>
+          <p className="text-lg md:text-xl font-bold">KES {Number(debt.amount).toFixed(2)}</p>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
           <div>
             <Label htmlFor="amount">Payment Amount (KES) *</Label>
             <Input

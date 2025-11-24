@@ -81,12 +81,12 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
       {/* Type Distribution */}
       {typeData.length > 0 && (
-        <Card className="p-6">
-          <h3 className="font-semibold mb-4">Debt Distribution</h3>
-          <ResponsiveContainer width="100%" height={300}>
+        <Card className="p-4 md:p-6">
+          <h3 className="font-semibold text-sm md:text-base mb-3 md:mb-4">Debt Distribution</h3>
+          <ResponsiveContainer width="100%" height={250}>
             <PieChart>
               <Pie
                 data={typeData}
@@ -110,9 +110,9 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
 
       {/* Status Breakdown */}
       {statusData.length > 0 && (
-        <Card className="p-6">
-          <h3 className="font-semibold mb-4">Status Overview</h3>
-          <ResponsiveContainer width="100%" height={300}>
+        <Card className="p-4 md:p-6">
+          <h3 className="font-semibold text-sm md:text-base mb-3 md:mb-4">Status Overview</h3>
+          <ResponsiveContainer width="100%" height={250}>
             <PieChart>
               <Pie
                 data={statusData}
@@ -136,15 +136,15 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
 
       {/* Top People */}
       {peopleData.length > 0 && (
-        <Card className="p-6 lg:col-span-2">
-          <h3 className="font-semibold mb-4">Top 5 Outstanding Debts by Person</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={peopleData}>
+        <Card className="p-4 md:p-6 lg:col-span-2">
+          <h3 className="font-semibold text-sm md:text-base mb-3 md:mb-4">Top 5 Outstanding Debts by Person</h3>
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={peopleData} margin={{ top: 5, right: 5, left: -10, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis tick={{ fontSize: 12 }} />
               <Tooltip formatter={(value: number) => `KES ${value.toFixed(2)}`} />
-              <Legend />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="value" fill={COLORS.primary} name="Amount (KES)" />
             </BarChart>
           </ResponsiveContainer>
