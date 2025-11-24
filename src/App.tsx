@@ -19,6 +19,7 @@ import Inspiration from "./pages/Inspiration";
 import Settings from "./pages/Settings";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
+import Install from "./pages/Install";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,6 +38,7 @@ const App = () => {
               <Routes>
                 {/* Public routes - no layout */}
                 <Route path="/auth" element={<Auth />} />
+                <Route path="/install" element={<Install />} />
                 
                 {/* Protected routes - with layout */}
                 <Route path="/" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
