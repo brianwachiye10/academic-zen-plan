@@ -1053,30 +1053,45 @@ export type Database = {
       user_profiles: {
         Row: {
           avatar_url: string | null
+          bio: string | null
           created_at: string
+          default_study_duration: number | null
           full_name: string | null
           id: string
           institution: string | null
+          phone: string | null
+          preferences: Json | null
+          student_id: string | null
           updated_at: string
           user_id: string
           year_of_study: string | null
         }
         Insert: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          default_study_duration?: number | null
           full_name?: string | null
           id?: string
           institution?: string | null
+          phone?: string | null
+          preferences?: Json | null
+          student_id?: string | null
           updated_at?: string
           user_id: string
           year_of_study?: string | null
         }
         Update: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string
+          default_study_duration?: number | null
           full_name?: string | null
           id?: string
           institution?: string | null
+          phone?: string | null
+          preferences?: Json | null
+          student_id?: string | null
           updated_at?: string
           user_id?: string
           year_of_study?: string | null
