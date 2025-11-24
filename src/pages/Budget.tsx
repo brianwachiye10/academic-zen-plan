@@ -8,6 +8,10 @@ import { DebtVisualization } from '@/components/debt/DebtVisualization';
 import { getDebtsWithSettlements, getDebtSummary, Debt, DebtSummary } from '@/services/debtService';
 import { FinancialDashboard } from '@/components/budget/FinancialDashboard';
 import { RecordExpenseDialog } from '@/components/budget/RecordExpenseDialog';
+import { ExpenseHistory } from '@/components/budget/ExpenseHistory';
+import { ExpenseChart } from '@/components/budget/ExpenseChart';
+import { RoommateBalances } from '@/components/budget/RoommateBalances';
+import { Layout } from '@/components/Layout';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -634,41 +638,53 @@ export default function Budget() {
         </Card>
       </div>
 
-      <Tabs defaultValue="dashboard" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-1">
-          <TabsTrigger value="dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-3 sm:grid-cols-6 h-auto gap-1">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
+          <TabsTrigger value="expenses" className="text-xs sm:text-sm">Expenses</TabsTrigger>
           <TabsTrigger value="debts" className="text-xs sm:text-sm">Debts</TabsTrigger>
-          <TabsTrigger value="transactions" className="text-xs sm:text-sm">Transactions</TabsTrigger>
-          <TabsTrigger value="roommates" className="text-xs sm:text-sm">Roommates</TabsTrigger>
-          <TabsTrigger value="recurring" className="text-xs sm:text-sm">Recurring</TabsTrigger>
-          <TabsTrigger value="settlements" className="text-xs sm:text-sm">Settlements</TabsTrigger>
-          <TabsTrigger value="budget" className="text-xs sm:text-sm">Budget</TabsTrigger>
-          <TabsTrigger value="goals" className="text-xs sm:text-sm">Goals</TabsTrigger>
+          <TabsTrigger value="balances" className="text-xs sm:text-sm">Balances</TabsTrigger>
           <TabsTrigger value="analytics" className="text-xs sm:text-sm">Analytics</TabsTrigger>
+          <TabsTrigger value="roommates" className="text-xs sm:text-sm">Roommates</TabsTrigger>
         </TabsList>
 
-        {/* Financial Dashboard Tab - NEW */}
-        <TabsContent value="dashboard" className="space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        {/* Overview Tab - NEW */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold">Financial Dashboard</h2>
-              <p className="text-sm text-muted-foreground">Real-time overview of all your finances</p>
+              <h2 className="text-xl md:text-2xl font-bold">Financial Overview</h2>
+              <p className="text-sm text-muted-foreground">Real-time financial dashboard</p>
             </div>
-            <RecordExpenseDialog onSuccess={loadData} />
+            <div className="flex gap-2 flex-wrap">
+              <RecordExpenseDialog onSuccess={loadData} />
+              <AddDebtDialog onSuccess={loadData} />
+            </div>
           </div>
 
           <FinancialDashboard />
+          <ExpenseChart />
+        </TabsContent>
 
-          <Card className="p-4">
-            <div className="text-center space-y-2">
-              <p className="text-sm text-muted-foreground">
-                ✨ All data updates automatically in real-time
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Changes in expenses, debts, and settlements are reflected instantly across all sections
-              </p>
-            </div>
-          </Card>
+        {/* Expenses Tab - NEW */}
+        <TabsContent value="expenses" className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold">Expense History</h2>
+            <RecordExpenseDialog onSuccess={loadData} />
+          </div>
+          <ExpenseHistory />
+        </TabsContent>
+
+        {/* Balances Tab - NEW */}
+        <TabsContent value="balances" className="space-y-4">
+          <h2 className="text-xl font-bold mb-4">Roommate Balances</h2>
+          <RoommateBalances />
+        </TabsContent>
+
+        {/* Analytics Tab - NEW */}
+        <TabsContent value="analytics" className="space-y-6">
+          <h2 className="text-xl font-bold">Spending Analytics</h2>
+          <ExpenseChart />
+          <DebtVisualization debts={debts} />
         </TabsContent>
 
         {/* Debt Tracking Tab */}
