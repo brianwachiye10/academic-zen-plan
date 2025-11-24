@@ -102,6 +102,8 @@ export default function Budget() {
   const [isRoommateDialogOpen, setIsRoommateDialogOpen] = useState(false);
   const [isSettleDialogOpen, setIsSettleDialogOpen] = useState(false);
   const [isRecurringDialogOpen, setIsRecurringDialogOpen] = useState(false);
+  const [isAddingRoommate, setIsAddingRoommate] = useState(false);
+  const [removingRoommateId, setRemovingRoommateId] = useState<string | null>(null);
   
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense' | 'shared' | 'personal'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -117,10 +119,12 @@ export default function Budget() {
   }, []);
 
   const loadData = async () => {
+    // Load local storage data synchronously
     setTransactions(getTransactions());
     setBudgets(getBudgets());
     setGoals(getFinancialGoals());
     
+    // Load backend data in parallel
     try {
       const [roommatesData, splitsData, settlementsData, recurringData, debtsData, summaryData] = await Promise.all([
         getRoommates(),
@@ -130,6 +134,7 @@ export default function Budget() {
         getDebtsWithSettlements(),
         getDebtSummary()
       ]);
+      
       setRoommates(roommatesData);
       setExpenseSplits(splitsData);
       setSettlements(settlementsData);
@@ -138,6 +143,11 @@ export default function Budget() {
       setDebtSummary(summaryData);
     } catch (error) {
       console.error('Error loading data:', error);
+      toast({ 
+        title: "Error loading data", 
+        description: "Some data may not be available. Please refresh the page.",
+        variant: "destructive" 
+      });
     }
   };
 
@@ -332,34 +342,61 @@ export default function Budget() {
 
   const handleAddRoommate = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
+    if (isAddingRoommate) return;
     
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    
+    if (!name || !name.trim()) {
+      toast({ title: "Please enter a name", variant: "destructive" });
+      return;
+    }
+    
+    setIsAddingRoommate(true);
     try {
       await addRoommate({
         user_id: '', // Will be set by service
-        name: formData.get('name') as string,
+        name: name.trim(),
         email: formData.get('email') as string || undefined,
         phone: formData.get('phone') as string || undefined,
         is_active: true
       });
-      await loadData();
+      
+      // Optimistically update local state
+      const newRoommates = await getRoommates();
+      setRoommates(newRoommates);
+      
       setIsRoommateDialogOpen(false);
       toast({ title: "Roommate added successfully!" });
       e.currentTarget.reset();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error adding roommate:', error);
-      toast({ title: "Error adding roommate", variant: "destructive" });
+      const message = error.message || "Error adding roommate";
+      toast({ title: message, variant: "destructive" });
+    } finally {
+      setIsAddingRoommate(false);
     }
   };
 
   const handleRemoveRoommate = async (id: string) => {
+    if (removingRoommateId === id) return;
+    if (!confirm('Are you sure you want to remove this roommate?')) return;
+    
+    setRemovingRoommateId(id);
     try {
-      await updateRoommate(id, { is_active: false });
-      await loadData();
-      toast({ title: "Roommate removed" });
+      await deleteRoommate(id);
+      
+      // Optimistically update local state
+      setRoommates(prev => prev.filter(r => r.id !== id));
+      
+      toast({ title: "Roommate removed successfully" });
     } catch (error) {
       console.error('Error removing roommate:', error);
       toast({ title: "Error removing roommate", variant: "destructive" });
+      // Reload data on error
+      await loadData();
+    } finally {
+      setRemovingRoommateId(null);
     }
   };
 
@@ -940,7 +977,9 @@ export default function Budget() {
                     <Label>Phone</Label>
                     <Input name="phone" placeholder="+254..." />
                   </div>
-                  <Button type="submit" className="w-full">Add Roommate</Button>
+                  <Button type="submit" className="w-full" disabled={isAddingRoommate}>
+                    {isAddingRoommate ? 'Adding...' : 'Add Roommate'}
+                  </Button>
                 </form>
               </DialogContent>
             </Dialog>
@@ -966,10 +1005,11 @@ export default function Budget() {
                         <p className="text-sm text-muted-foreground">{roommate.phone}</p>
                       )}
                     </div>
-                    <Button
-                      variant="ghost"
+                    <Button 
+                      variant="ghost" 
                       size="icon"
                       onClick={() => handleRemoveRoommate(roommate.id)}
+                      disabled={removingRoommateId === roommate.id}
                     >
                       <UserMinus size={16} />
                     </Button>

@@ -6,7 +6,7 @@ export async function getRoommates(): Promise<Roommate[]> {
   const { data, error } = await supabase
     .from('roommates')
     .select('*')
-    .order('is_active', { ascending: false })
+    .eq('is_active', true)
     .order('name');
   
   if (error) throw error;
@@ -22,11 +22,24 @@ export async function addRoommate(roommate: Omit<Roommate, 'id' | 'created_at' |
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
+  // Check for duplicate active roommates with the same name
+  const { data: existing } = await supabase
+    .from('roommates')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('name', roommate.name.trim())
+    .eq('is_active', true)
+    .maybeSingle();
+  
+  if (existing) {
+    throw new Error('A roommate with this name already exists');
+  }
+
   const { data, error } = await supabase
     .from('roommates')
     .insert({
       user_id: user.id,
-      name: roommate.name,
+      name: roommate.name.trim(),
       email: roommate.email,
       phone: roommate.phone,
       avatar_url: roommate.avatar_url,
