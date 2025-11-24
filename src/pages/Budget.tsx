@@ -19,7 +19,9 @@ import {
   TrendingDown as Debt,
   Repeat,
   Power,
-  PowerOff
+  PowerOff,
+  Download,
+  FileText
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -51,6 +53,16 @@ import {
 } from '@/services/roommateService';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  exportTransactionsToCSV,
+  exportTransactionsToPDF,
+  exportExpenseSplitsToCSV,
+  exportExpenseSplitsToPDF,
+  exportSettlementsToCSV,
+  exportSettlementsToPDF,
+  exportFullReportToPDF
+} from '@/lib/exportUtils';
 
 const SHARED_EXPENSE_CATEGORIES = ['Rent', 'Food', 'Water', 'WiFi', 'Gas', 'Electricity', 'Cleaning Supplies'];
 const PERSONAL_EXPENSE_CATEGORIES = ['Academic', 'Personal Care', 'Transportation', 'Entertainment', 'Health', 'Technology', 'Savings', 'Other'];
@@ -577,13 +589,39 @@ export default function Budget() {
               </Select>
             </div>
 
-            <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus size={20} className="mr-2" />
-                  Add Transaction
-                </Button>
-              </DialogTrigger>
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <Download size={20} className="mr-2" />
+                    Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => {
+                    exportTransactionsToCSV(filteredTransactions, `transactions-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                    toast({ title: "Transactions exported to CSV" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export as CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    exportTransactionsToPDF(filteredTransactions, `transactions-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+                    toast({ title: "Transactions exported to PDF" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export as PDF
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus size={20} className="mr-2" />
+                    Add Transaction
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>Add Transaction</DialogTitle>
@@ -739,7 +777,8 @@ export default function Budget() {
                   <Button type="submit" className="w-full">Add Transaction</Button>
                 </form>
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
           </div>
 
           <Card className="p-6">
@@ -1096,13 +1135,60 @@ export default function Budget() {
               <h2 className="text-2xl font-bold mb-1">Outstanding Balances</h2>
               <p className="text-sm text-muted-foreground">Track and settle shared expenses</p>
             </div>
-            <Dialog open={isSettleDialogOpen} onOpenChange={setIsSettleDialogOpen}>
-              <DialogTrigger asChild>
-                <Button>
-                  <CheckCircle size={20} className="mr-2" />
-                  Record Payment
-                </Button>
-              </DialogTrigger>
+            <div className="flex items-center gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline">
+                    <Download size={20} className="mr-2" />
+                    Export
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => {
+                    exportExpenseSplitsToCSV(expenseSplits, `expense-splits-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                    toast({ title: "Expense splits exported to CSV" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export Splits as CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    exportExpenseSplitsToPDF(expenseSplits, `expense-splits-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+                    toast({ title: "Expense splits exported to PDF" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export Splits as PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    exportSettlementsToCSV(settlements, `settlements-${format(new Date(), 'yyyy-MM-dd')}.csv`);
+                    toast({ title: "Settlements exported to CSV" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export Payments as CSV
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    exportSettlementsToPDF(settlements, `settlements-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+                    toast({ title: "Settlements exported to PDF" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Export Payments as PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => {
+                    exportFullReportToPDF(transactions, expenseSplits, settlements, `financial-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+                    toast({ title: "Full report exported to PDF" });
+                  }}>
+                    <FileText size={16} className="mr-2" />
+                    Full Financial Report
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <Dialog open={isSettleDialogOpen} onOpenChange={setIsSettleDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <CheckCircle size={20} className="mr-2" />
+                    Record Payment
+                  </Button>
+                </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
                   <DialogTitle>Record Payment</DialogTitle>
@@ -1149,7 +1235,8 @@ export default function Budget() {
                   <Button type="submit" className="w-full">Record Payment</Button>
                 </form>
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
           </div>
 
           {/* Outstanding Balances */}
