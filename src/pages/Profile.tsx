@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { User, Building, GraduationCap, Mail, Camera, BookOpen, CheckCircle2, Clock, TrendingUp, Award, Calendar } from 'lucide-react';
+import { AchievementsSection } from '@/components/achievements/AchievementsSection';
 
 interface UserStats {
   coursesCount: number;
@@ -257,6 +258,9 @@ const Profile = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Achievements Section */}
+      <AchievementsSection />
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Profile Information */}
