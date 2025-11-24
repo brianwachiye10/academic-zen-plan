@@ -230,6 +230,102 @@ export type Database = {
           },
         ]
       }
+      recurring_expense_participants: {
+        Row: {
+          amount_owed: number
+          created_at: string | null
+          id: string
+          participant_name: string
+          recurring_expense_id: string
+          roommate_id: string | null
+        }
+        Insert: {
+          amount_owed: number
+          created_at?: string | null
+          id?: string
+          participant_name: string
+          recurring_expense_id: string
+          roommate_id?: string | null
+        }
+        Update: {
+          amount_owed?: number
+          created_at?: string | null
+          id?: string
+          participant_name?: string
+          recurring_expense_id?: string
+          roommate_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_expense_participants_recurring_expense_id_fkey"
+            columns: ["recurring_expense_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recurring_expense_participants_roommate_id_fkey"
+            columns: ["roommate_id"]
+            isOneToOne: false
+            referencedRelation: "roommates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_expenses: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string | null
+          currency: string | null
+          end_date: string | null
+          frequency: string
+          id: string
+          is_active: boolean | null
+          name: string
+          next_occurrence: string
+          notes: string | null
+          split_method: string | null
+          start_date: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: string | null
+          created_at?: string | null
+          currency?: string | null
+          end_date?: string | null
+          frequency: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          next_occurrence: string
+          notes?: string | null
+          split_method?: string | null
+          start_date?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string | null
+          currency?: string | null
+          end_date?: string | null
+          frequency?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          next_occurrence?: string
+          notes?: string | null
+          split_method?: string | null
+          start_date?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       roommates: {
         Row: {
           avatar_url: string | null
