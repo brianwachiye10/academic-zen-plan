@@ -114,6 +114,44 @@ export type Database = {
           },
         ]
       }
+      check_ins: {
+        Row: {
+          created_at: string
+          end_time: string | null
+          id: string
+          location_id: string
+          notes: string | null
+          start_time: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          location_id: string
+          notes?: string | null
+          start_time: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          end_time?: string | null
+          id?: string
+          location_id?: string
+          notes?: string | null
+          start_time?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "check_ins_location_id_fkey"
+            columns: ["location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           color: string | null
@@ -185,6 +223,150 @@ export type Database = {
           split_method?: string | null
           total_amount?: number
           transaction_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      financial_goals: {
+        Row: {
+          category: string
+          created_at: string
+          current_amount: number
+          deadline: string | null
+          id: string
+          name: string
+          priority: string
+          target_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          current_amount?: number
+          deadline?: string | null
+          id?: string
+          name: string
+          priority?: string
+          target_amount: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          current_amount?: number
+          deadline?: string | null
+          id?: string
+          name?: string
+          priority?: string
+          target_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          address: string
+          amenities: Json
+          best_for: string[] | null
+          building: string | null
+          capacity: string
+          check_in_count: number
+          created_at: string
+          id: string
+          is_favorite: boolean
+          last_visited: string | null
+          map_link: string | null
+          name: string
+          nickname: string | null
+          noise_level: string
+          operating_hours: string | null
+          personal_notes: string | null
+          photos: string[] | null
+          productivity_score: number | null
+          room_number: string | null
+          total_study_hours: number
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          amenities?: Json
+          best_for?: string[] | null
+          building?: string | null
+          capacity?: string
+          check_in_count?: number
+          created_at?: string
+          id?: string
+          is_favorite?: boolean
+          last_visited?: string | null
+          map_link?: string | null
+          name: string
+          nickname?: string | null
+          noise_level?: string
+          operating_hours?: string | null
+          personal_notes?: string | null
+          photos?: string[] | null
+          productivity_score?: number | null
+          room_number?: string | null
+          total_study_hours?: number
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          amenities?: Json
+          best_for?: string[] | null
+          building?: string | null
+          capacity?: string
+          check_in_count?: number
+          created_at?: string
+          id?: string
+          is_favorite?: boolean
+          last_visited?: string | null
+          map_link?: string | null
+          name?: string
+          nickname?: string | null
+          noise_level?: string
+          operating_hours?: string | null
+          personal_notes?: string | null
+          photos?: string[] | null
+          productivity_score?: number | null
+          room_number?: string | null
+          total_study_hours?: number
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      monthly_budgets: {
+        Row: {
+          categories: Json
+          created_at: string
+          id: string
+          month: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          categories?: Json
+          created_at?: string
+          id?: string
+          month: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          categories?: Json
+          created_at?: string
+          id?: string
+          month?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -455,6 +637,118 @@ export type Database = {
           },
         ]
       }
+      study_plans: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          daily_schedule: Json
+          end_date: string | null
+          goal_description: string | null
+          id: string
+          name: string
+          start_date: string
+          status: string
+          total_estimated_hours: number
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          daily_schedule?: Json
+          end_date?: string | null
+          goal_description?: string | null
+          id?: string
+          name: string
+          start_date: string
+          status?: string
+          total_estimated_hours?: number
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          daily_schedule?: Json
+          end_date?: string | null
+          goal_description?: string | null
+          id?: string
+          name?: string
+          start_date?: string
+          status?: string
+          total_estimated_hours?: number
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_plans_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_session_logs: {
+        Row: {
+          created_at: string
+          distractions: string[] | null
+          duration: number
+          end_time: string
+          focus_quality: number | null
+          id: string
+          location: string | null
+          notes: string | null
+          start_time: string
+          technique: string
+          topic_id: string | null
+          understanding_rating: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          distractions?: string[] | null
+          duration: number
+          end_time: string
+          focus_quality?: number | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          start_time: string
+          technique: string
+          topic_id?: string | null
+          understanding_rating?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          distractions?: string[] | null
+          duration?: number
+          end_time?: string
+          focus_quality?: number | null
+          id?: string
+          location?: string | null
+          notes?: string | null
+          start_time?: string
+          technique?: string
+          topic_id?: string | null
+          understanding_rating?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_session_logs_topic_id_fkey"
+            columns: ["topic_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       study_sessions: {
         Row: {
           course_id: string | null
@@ -492,6 +786,101 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      topics: {
+        Row: {
+          course_id: string | null
+          created_at: string
+          difficulty: string
+          id: string
+          last_reviewed: string | null
+          mastery_level: number
+          name: string
+          next_review_date: string | null
+          notes: string | null
+          resources: string[] | null
+          review_count: number
+          time_spent: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course_id?: string | null
+          created_at?: string
+          difficulty?: string
+          id?: string
+          last_reviewed?: string | null
+          mastery_level?: number
+          name: string
+          next_review_date?: string | null
+          notes?: string | null
+          resources?: string[] | null
+          review_count?: number
+          time_spent?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course_id?: string | null
+          created_at?: string
+          difficulty?: string
+          id?: string
+          last_reviewed?: string | null
+          mastery_level?: number
+          name?: string
+          next_review_date?: string | null
+          notes?: string | null
+          resources?: string[] | null
+          review_count?: number
+          time_spent?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topics_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      transactions: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          date: string
+          description: string | null
+          id: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          created_at?: string
+          date?: string
+          description?: string | null
+          id?: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          date?: string
+          description?: string | null
+          id?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       user_profiles: {
         Row: {
