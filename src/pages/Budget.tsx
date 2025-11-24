@@ -63,10 +63,6 @@ import {
   exportSettlementsToPDF,
   exportFullReportToPDF
 } from '@/lib/exportUtils';
-import { BudgetHealthScore } from '@/components/budget/BudgetHealthScore';
-import { SmartInsights } from '@/components/budget/SmartInsights';
-import { SpendingChart } from '@/components/budget/SpendingChart';
-import { MonthComparison } from '@/components/budget/MonthComparison';
 
 const SHARED_EXPENSE_CATEGORIES = ['Rent', 'Food', 'Water', 'WiFi', 'Gas', 'Electricity', 'Cleaning Supplies'];
 const PERSONAL_EXPENSE_CATEGORIES = ['Academic', 'Personal Care', 'Transportation', 'Entertainment', 'Health', 'Technology', 'Savings', 'Other'];
@@ -509,7 +505,7 @@ export default function Budget() {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card className="p-6 hover:shadow-lg transition-all duration-300 border-l-4 border-l-success">
+        <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Total Income</p>
             <TrendingUp className="text-success" size={20} />
@@ -517,7 +513,7 @@ export default function Budget() {
           <p className="text-2xl font-bold text-success">KES {totalIncome.toFixed(2)}</p>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-all duration-300 border-l-4 border-l-primary">
+        <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Shared Expenses</p>
             <Users className="text-primary" size={20} />
@@ -525,15 +521,15 @@ export default function Budget() {
           <p className="text-2xl font-bold text-primary">KES {sharedExpenses.toFixed(2)}</p>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-all duration-300 border-l-4 border-l-warning">
+        <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Personal Expenses</p>
-            <TrendingDown className="text-warning" size={20} />
+            <TrendingDown className="text-orange-500" size={20} />
           </div>
-          <p className="text-2xl font-bold text-warning">KES {personalExpenses.toFixed(2)}</p>
+          <p className="text-2xl font-bold text-orange-500">KES {personalExpenses.toFixed(2)}</p>
         </Card>
 
-        <Card className={`p-6 hover:shadow-lg transition-all duration-300 border-l-4 ${netSavings >= 0 ? 'border-l-success' : 'border-l-destructive'}`}>
+        <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Net Savings</p>
             <DollarSign className={netSavings >= 0 ? "text-success" : "text-destructive"} size={20} />
@@ -543,38 +539,13 @@ export default function Budget() {
           </p>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-all duration-300 border-l-4 border-l-destructive">
+        <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Amount Owed</p>
             <Debt className="text-destructive" size={20} />
           </div>
           <p className="text-2xl font-bold text-destructive">KES {totalOwed.toFixed(2)}</p>
         </Card>
-      </div>
-
-      {/* Intelligence Dashboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <BudgetHealthScore 
-          totalIncome={totalIncome}
-          totalExpenses={totalExpenses}
-          budgetUtilization={currentBudget ? 
-            (totalExpenses / Object.values(currentBudget.categories).reduce((sum: number, c: any) => sum + c.budgeted, 0)) * 100 : 
-            0
-          }
-          savingsRate={totalIncome > 0 ? (netSavings / totalIncome) * 100 : 0}
-        />
-        <SmartInsights 
-          transactions={monthTransactions}
-          totalIncome={totalIncome}
-          totalExpenses={totalExpenses}
-          currentBudget={currentBudget}
-        />
-      </div>
-
-      {/* Visual Analytics */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <SpendingChart expensesByCategory={expensesByCategory} />
-        <MonthComparison transactions={transactions} currentMonth={currentMonth} />
       </div>
 
       <Tabs defaultValue="transactions" className="space-y-6">
