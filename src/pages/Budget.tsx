@@ -6,6 +6,8 @@ import { DebtList } from '@/components/debt/DebtList';
 import { DebtHistory } from '@/components/debt/DebtHistory';
 import { DebtVisualization } from '@/components/debt/DebtVisualization';
 import { getDebtsWithSettlements, getDebtSummary, Debt, DebtSummary } from '@/services/debtService';
+import { FinancialDashboard } from '@/components/budget/FinancialDashboard';
+import { RecordExpenseDialog } from '@/components/budget/RecordExpenseDialog';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -632,17 +634,42 @@ export default function Budget() {
         </Card>
       </div>
 
-      <Tabs defaultValue="debts" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-8">
-          <TabsTrigger value="debts">Debt Tracking</TabsTrigger>
-          <TabsTrigger value="transactions">Transactions</TabsTrigger>
-          <TabsTrigger value="roommates">Roommates</TabsTrigger>
-          <TabsTrigger value="recurring">Recurring</TabsTrigger>
-          <TabsTrigger value="settlements">Settlements</TabsTrigger>
-          <TabsTrigger value="budget">Budget</TabsTrigger>
-          <TabsTrigger value="goals">Goals</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
+      <Tabs defaultValue="dashboard" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-1">
+          <TabsTrigger value="dashboard" className="text-xs sm:text-sm">Dashboard</TabsTrigger>
+          <TabsTrigger value="debts" className="text-xs sm:text-sm">Debts</TabsTrigger>
+          <TabsTrigger value="transactions" className="text-xs sm:text-sm">Transactions</TabsTrigger>
+          <TabsTrigger value="roommates" className="text-xs sm:text-sm">Roommates</TabsTrigger>
+          <TabsTrigger value="recurring" className="text-xs sm:text-sm">Recurring</TabsTrigger>
+          <TabsTrigger value="settlements" className="text-xs sm:text-sm">Settlements</TabsTrigger>
+          <TabsTrigger value="budget" className="text-xs sm:text-sm">Budget</TabsTrigger>
+          <TabsTrigger value="goals" className="text-xs sm:text-sm">Goals</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm">Analytics</TabsTrigger>
         </TabsList>
+
+        {/* Financial Dashboard Tab - NEW */}
+        <TabsContent value="dashboard" className="space-y-6">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h2 className="text-2xl md:text-3xl font-bold">Financial Dashboard</h2>
+              <p className="text-sm text-muted-foreground">Real-time overview of all your finances</p>
+            </div>
+            <RecordExpenseDialog onSuccess={loadData} />
+          </div>
+
+          <FinancialDashboard />
+
+          <Card className="p-4">
+            <div className="text-center space-y-2">
+              <p className="text-sm text-muted-foreground">
+                ✨ All data updates automatically in real-time
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Changes in expenses, debts, and settlements are reflected instantly across all sections
+              </p>
+            </div>
+          </Card>
+        </TabsContent>
 
         {/* Debt Tracking Tab */}
         <TabsContent value="debts" className="space-y-6">
