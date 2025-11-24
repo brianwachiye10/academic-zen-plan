@@ -268,34 +268,34 @@ export default function Dashboard() {
       <Card className="p-6">
         <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Link to="/calendar">
-            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
-              <CalendarIcon size={24} />
-              <span>Add Event</span>
+          <Link to="/calendar" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <CalendarIcon size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">Add Event</span>
             </Button>
           </Link>
-          <Link to="/courses">
-            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
-              <BookOpen size={24} />
-              <span>New Course</span>
+          <Link to="/courses" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <BookOpen size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">New Course</span>
             </Button>
           </Link>
-          <Link to="/assignments">
-            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
-              <ClipboardCheck size={24} />
-              <span>Add Assignment</span>
+          <Link to="/assignments" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <ClipboardCheck size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">Add Assignment</span>
             </Button>
           </Link>
-          <Link to="/study">
-            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
-              <Clock size={24} />
-              <span>Start Timer</span>
+          <Link to="/study" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <Clock size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">Start Timer</span>
             </Button>
           </Link>
-          <Link to="/budget">
-            <Button variant="outline" className="w-full h-20 flex flex-col gap-2">
-              <Wallet size={24} />
-              <span>Budget</span>
+          <Link to="/budget" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <Wallet size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">Budget</span>
             </Button>
           </Link>
         </div>
