@@ -409,3 +409,71 @@ export async function toggleRecurringExpense(id: string, isActive: boolean): Pro
   
   if (error) throw error;
 }
+
+// Bulk cleanup: Remove all inactive roommates and duplicates
+export async function bulkCleanupRoommates(): Promise<{ 
+  inactiveRemoved: number; 
+  duplicatesRemoved: number; 
+  totalRemoved: number 
+}> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  // Get all roommates
+  const { data: allRoommates, error: fetchError } = await supabase
+    .from('roommates')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at');
+  
+  if (fetchError) throw fetchError;
+  if (!allRoommates) return { inactiveRemoved: 0, duplicatesRemoved: 0, totalRemoved: 0 };
+
+  const toDelete: string[] = [];
+  
+  // Find inactive roommates
+  const inactiveIds = allRoommates
+    .filter(r => !r.is_active)
+    .map(r => r.id);
+  
+  toDelete.push(...inactiveIds);
+  
+  // Find duplicates among active roommates
+  const activeRoommates = allRoommates.filter(r => r.is_active);
+  const nameMap = new Map<string, string[]>();
+  
+  activeRoommates.forEach(roommate => {
+    const normalizedName = roommate.name.trim().toLowerCase();
+    if (!nameMap.has(normalizedName)) {
+      nameMap.set(normalizedName, []);
+    }
+    nameMap.get(normalizedName)!.push(roommate.id);
+  });
+  
+  // Keep only the first (oldest) roommate for each name, mark others as duplicates
+  let duplicateCount = 0;
+  nameMap.forEach((ids) => {
+    if (ids.length > 1) {
+      // Keep the first one (oldest), delete the rest
+      const duplicates = ids.slice(1);
+      toDelete.push(...duplicates);
+      duplicateCount += duplicates.length;
+    }
+  });
+  
+  // Perform bulk delete
+  if (toDelete.length > 0) {
+    const { error: deleteError } = await supabase
+      .from('roommates')
+      .delete()
+      .in('id', toDelete);
+    
+    if (deleteError) throw deleteError;
+  }
+  
+  return {
+    inactiveRemoved: inactiveIds.length,
+    duplicatesRemoved: duplicateCount,
+    totalRemoved: toDelete.length
+  };
+}

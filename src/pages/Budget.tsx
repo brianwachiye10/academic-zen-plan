@@ -55,7 +55,8 @@ import {
   createRecurringExpense,
   updateRecurringExpense,
   deleteRecurringExpense,
-  toggleRecurringExpense
+  toggleRecurringExpense,
+  bulkCleanupRoommates
 } from '@/services/roommateService';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
@@ -104,6 +105,7 @@ export default function Budget() {
   const [isRecurringDialogOpen, setIsRecurringDialogOpen] = useState(false);
   const [isAddingRoommate, setIsAddingRoommate] = useState(false);
   const [removingRoommateId, setRemovingRoommateId] = useState<string | null>(null);
+  const [isCleaningUp, setIsCleaningUp] = useState(false);
   
   const [filterType, setFilterType] = useState<'all' | 'income' | 'expense' | 'shared' | 'personal'>('all');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -397,6 +399,33 @@ export default function Budget() {
       await loadData();
     } finally {
       setRemovingRoommateId(null);
+    }
+  };
+
+  const handleBulkCleanup = async () => {
+    if (!confirm('This will remove all inactive roommates and duplicate entries. Continue?')) return;
+    
+    setIsCleaningUp(true);
+    try {
+      const result = await bulkCleanupRoommates();
+      
+      // Refresh roommate list
+      const newRoommates = await getRoommates();
+      setRoommates(newRoommates);
+      
+      toast({ 
+        title: "Cleanup Complete!",
+        description: `Removed ${result.totalRemoved} roommate(s): ${result.inactiveRemoved} inactive, ${result.duplicatesRemoved} duplicates`
+      });
+    } catch (error) {
+      console.error('Error during cleanup:', error);
+      toast({ 
+        title: "Cleanup failed", 
+        description: "Could not complete the cleanup operation",
+        variant: "destructive" 
+      });
+    } finally {
+      setIsCleaningUp(false);
     }
   };
 
@@ -949,10 +978,20 @@ export default function Budget() {
 
         {/* Roommates Tab */}
         <TabsContent value="roommates" className="space-y-6">
-          <div className="flex justify-end">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={handleBulkCleanup}
+              disabled={isCleaningUp}
+              className="w-full sm:w-auto"
+            >
+              <Trash2 size={16} className="mr-2" />
+              {isCleaningUp ? 'Cleaning...' : 'Clean Up Duplicates'}
+            </Button>
+            
             <Dialog open={isRoommateDialogOpen} onOpenChange={setIsRoommateDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="w-full sm:w-auto">
                   <UserPlus size={20} className="mr-2" />
                   Add Roommate
                 </Button>
