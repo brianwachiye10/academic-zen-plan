@@ -318,6 +318,9 @@ export type Database = {
           created_at: string | null
           id: string
           is_shared: boolean | null
+          notes: string | null
+          paid_by: string | null
+          paid_by_roommate_id: string | null
           split_method: string | null
           total_amount: number
           transaction_id: string
@@ -327,6 +330,9 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_shared?: boolean | null
+          notes?: string | null
+          paid_by?: string | null
+          paid_by_roommate_id?: string | null
           split_method?: string | null
           total_amount: number
           transaction_id: string
@@ -336,12 +342,23 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_shared?: boolean | null
+          notes?: string | null
+          paid_by?: string | null
+          paid_by_roommate_id?: string | null
           split_method?: string | null
           total_amount?: number
           transaction_id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "expense_splits_paid_by_roommate_id_fkey"
+            columns: ["paid_by_roommate_id"]
+            isOneToOne: false
+            referencedRelation: "roommates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       financial_goals: {
         Row: {
@@ -1068,12 +1085,43 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      roommate_balances: {
+        Row: {
+          pending_count: number | null
+          roommate_id: string | null
+          roommate_name: string | null
+          settled_count: number | null
+          total_owed: number | null
+          user_id: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "split_participants_roommate_id_fkey"
+            columns: ["roommate_id"]
+            isOneToOne: false
+            referencedRelation: "roommates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       check_and_award_achievements: {
         Args: { _user_id: string }
         Returns: undefined
+      }
+      get_financial_summary: {
+        Args: { p_user_id: string }
+        Returns: {
+          net_balance: number
+          pending_debts: number
+          personal_expenses: number
+          settled_debts: number
+          shared_expenses: number
+          total_expenses: number
+          total_i_owe: number
+          total_owed_to_me: number
+        }[]
       }
     }
     Enums: {
