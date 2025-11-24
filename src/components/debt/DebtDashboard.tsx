@@ -8,36 +8,36 @@ interface DebtDashboardProps {
 
 export const DebtDashboard = ({ summary }: DebtDashboardProps) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-      <Card className="p-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-4">
+      <Card className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-muted-foreground">Owed to Me</p>
-          <TrendingUp className="text-success" size={20} />
+          <p className="text-xs md:text-sm text-muted-foreground">Owed to Me</p>
+          <TrendingUp className="text-success" size={18} />
         </div>
-        <p className="text-2xl font-bold text-success">
+        <p className="text-xl md:text-2xl font-bold text-success">
           KES {summary.totalOwedToMe.toFixed(2)}
         </p>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-muted-foreground">I Owe</p>
-          <TrendingDown className="text-destructive" size={20} />
+          <p className="text-xs md:text-sm text-muted-foreground">I Owe</p>
+          <TrendingDown className="text-destructive" size={18} />
         </div>
-        <p className="text-2xl font-bold text-destructive">
+        <p className="text-xl md:text-2xl font-bold text-destructive">
           KES {summary.totalIOwe.toFixed(2)}
         </p>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-muted-foreground">Net Balance</p>
+          <p className="text-xs md:text-sm text-muted-foreground">Net Balance</p>
           <DollarSign 
             className={summary.netBalance >= 0 ? "text-success" : "text-destructive"} 
-            size={20} 
+            size={18} 
           />
         </div>
-        <p className={`text-2xl font-bold ${summary.netBalance >= 0 ? "text-success" : "text-destructive"}`}>
+        <p className={`text-xl md:text-2xl font-bold ${summary.netBalance >= 0 ? "text-success" : "text-destructive"}`}>
           KES {Math.abs(summary.netBalance).toFixed(2)}
         </p>
         <p className="text-xs text-muted-foreground mt-1">
@@ -45,23 +45,23 @@ export const DebtDashboard = ({ summary }: DebtDashboardProps) => {
         </p>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-muted-foreground">Pending</p>
-          <Clock className="text-warning" size={20} />
+          <p className="text-xs md:text-sm text-muted-foreground">Pending</p>
+          <Clock className="text-warning" size={18} />
         </div>
-        <p className="text-2xl font-bold">
+        <p className="text-xl md:text-2xl font-bold">
           {summary.pendingDebts}
         </p>
         <p className="text-xs text-muted-foreground mt-1">Active debts</p>
       </Card>
 
-      <Card className="p-6">
+      <Card className="p-4 md:p-6">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm text-muted-foreground">Settled</p>
-          <CheckCircle className="text-success" size={20} />
+          <p className="text-xs md:text-sm text-muted-foreground">Settled</p>
+          <CheckCircle className="text-success" size={18} />
         </div>
-        <p className="text-2xl font-bold">
+        <p className="text-xl md:text-2xl font-bold">
           {summary.settledDebts}
         </p>
         <p className="text-xs text-muted-foreground mt-1">Completed</p>
