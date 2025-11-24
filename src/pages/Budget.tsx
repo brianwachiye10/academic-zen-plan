@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
 import { format, startOfMonth, endOfMonth, subMonths, addMonths, isWithinInterval, addDays, addWeeks, addYears } from 'date-fns';
+import { DebtDashboard } from '@/components/debt/DebtDashboard';
+import { AddDebtDialog } from '@/components/debt/AddDebtDialog';
+import { DebtList } from '@/components/debt/DebtList';
+import { DebtHistory } from '@/components/debt/DebtHistory';
+import { DebtVisualization } from '@/components/debt/DebtVisualization';
+import { getDebtsWithSettlements, getDebtSummary, Debt, DebtSummary } from '@/services/debtService';
 import { 
   TrendingUp, 
   TrendingDown, 
@@ -16,7 +22,7 @@ import {
   UserPlus,
   UserMinus,
   Receipt,
-  TrendingDown as Debt,
+  TrendingDown as DebtIcon,
   Repeat,
   Power,
   PowerOff,
@@ -80,6 +86,14 @@ export default function Budget() {
   const [expenseSplits, setExpenseSplits] = useState<ExpenseSplit[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
   const [recurringExpenses, setRecurringExpenses] = useState<RecurringExpense[]>([]);
+  const [debts, setDebts] = useState<Debt[]>([]);
+  const [debtSummary, setDebtSummary] = useState<DebtSummary>({
+    totalOwedToMe: 0,
+    totalIOwe: 0,
+    netBalance: 0,
+    pendingDebts: 0,
+    settledDebts: 0
+  });
   
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -108,16 +122,20 @@ export default function Budget() {
     setGoals(getFinancialGoals());
     
     try {
-      const [roommatesData, splitsData, settlementsData, recurringData] = await Promise.all([
+      const [roommatesData, splitsData, settlementsData, recurringData, debtsData, summaryData] = await Promise.all([
         getRoommates(),
         getExpenseSplits(),
         getSettlements(),
-        getRecurringExpenses()
+        getRecurringExpenses(),
+        getDebtsWithSettlements(),
+        getDebtSummary()
       ]);
       setRoommates(roommatesData);
       setExpenseSplits(splitsData);
       setSettlements(settlementsData);
       setRecurringExpenses(recurringData);
+      setDebts(debtsData);
+      setDebtSummary(summaryData);
     } catch (error) {
       console.error('Error loading data:', error);
     }
@@ -542,14 +560,15 @@ export default function Budget() {
         <Card className="p-6">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Amount Owed</p>
-            <Debt className="text-destructive" size={20} />
+            <DebtIcon className="text-destructive" size={20} />
           </div>
           <p className="text-2xl font-bold text-destructive">KES {totalOwed.toFixed(2)}</p>
         </Card>
       </div>
 
-      <Tabs defaultValue="transactions" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-7">
+      <Tabs defaultValue="debts" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-8">
+          <TabsTrigger value="debts">Debt Tracking</TabsTrigger>
           <TabsTrigger value="transactions">Transactions</TabsTrigger>
           <TabsTrigger value="roommates">Roommates</TabsTrigger>
           <TabsTrigger value="recurring">Recurring</TabsTrigger>
@@ -558,6 +577,69 @@ export default function Budget() {
           <TabsTrigger value="goals">Goals</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
         </TabsList>
+
+        {/* Debt Tracking Tab */}
+        <TabsContent value="debts" className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-2xl font-bold">Debt Management</h2>
+              <p className="text-muted-foreground">Track money owed to you and debts you owe</p>
+            </div>
+            <AddDebtDialog onSuccess={loadData} />
+          </div>
+
+          <DebtDashboard summary={debtSummary} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="lg:col-span-2">
+              <div className="p-4 border-b">
+                <h3 className="font-semibold">All Debts</h3>
+              </div>
+              <div className="p-4">
+                <DebtList debts={debts} onUpdate={loadData} />
+              </div>
+            </Card>
+
+            <Card>
+              <div className="p-4 border-b">
+                <h3 className="font-semibold">Quick Summary</h3>
+              </div>
+              <div className="p-4 space-y-3">
+                <div>
+                  <p className="text-sm text-muted-foreground">Active Debts</p>
+                  <p className="text-2xl font-bold">{debtSummary.pendingDebts}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Completed</p>
+                  <p className="text-2xl font-bold">{debtSummary.settledDebts}</p>
+                </div>
+                <div className="pt-3 border-t">
+                  <p className="text-sm text-muted-foreground mb-2">Status</p>
+                  {debtSummary.netBalance >= 0 ? (
+                    <Badge className="bg-success text-white">
+                      You're owed KES {Math.abs(debtSummary.netBalance).toFixed(2)} more
+                    </Badge>
+                  ) : (
+                    <Badge variant="destructive">
+                      You owe KES {Math.abs(debtSummary.netBalance).toFixed(2)} more
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          <DebtVisualization debts={debts} />
+
+          <Card>
+            <div className="p-4 border-b">
+              <h3 className="font-semibold">Payment History</h3>
+            </div>
+            <div className="p-4">
+              <DebtHistory debts={debts} />
+            </div>
+          </Card>
+        </TabsContent>
 
         {/* Transactions Tab */}
         <TabsContent value="transactions" className="space-y-6">
