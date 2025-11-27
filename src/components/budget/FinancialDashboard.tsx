@@ -1,49 +1,9 @@
-import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, Activity, Receipt, Users } from 'lucide-react';
-import { getFinancialSummary, type FinancialSummary } from '@/services/expenseService';
-import { supabase } from '@/integrations/supabase/client';
+import { useFinancialData } from '@/hooks/useFinancialData';
 
 export const FinancialDashboard = () => {
-  const [summary, setSummary] = useState<FinancialSummary>({
-    totalOwedToMe: 0,
-    totalIOwe: 0,
-    netBalance: 0,
-    pendingDebts: 0,
-    settledDebts: 0,
-    totalExpenses: 0,
-    sharedExpenses: 0,
-    personalExpenses: 0
-  });
-  const [loading, setLoading] = useState(true);
-
-  const loadSummary = async () => {
-    try {
-      const data = await getFinancialSummary();
-      setSummary(data);
-    } catch (error) {
-      console.error('Error loading summary:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadSummary();
-
-    // Subscribe to real-time updates
-    const channel = supabase
-      .channel('financial-updates')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'debts' }, loadSummary)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'debt_settlements' }, loadSummary)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, loadSummary)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_splits' }, loadSummary)
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, []);
+  const { summary, loading } = useFinancialData();
 
   if (loading) {
     return (

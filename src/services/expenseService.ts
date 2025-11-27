@@ -34,61 +34,78 @@ export const recordExpense = async (expense: ExpenseRecord): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
-  try {
-    // 1. Create transaction record
-    const { data: transaction, error: transactionError } = await supabase
-      .from('transactions')
+  // 1. Create transaction record
+  const { data: transaction, error: transactionError } = await supabase
+    .from('transactions')
+    .insert({
+      user_id: user.id,
+      amount: expense.amount,
+      category: expense.category,
+      type: 'expense',
+      description: expense.description,
+      date: expense.date
+    })
+    .select()
+    .single();
+
+  if (transactionError) throw transactionError;
+
+  // 2. If it's a shared expense, create expense split and debts
+  if (expense.isShared && expense.participants.length > 0) {
+    const { data: split, error: splitError } = await supabase
+      .from('expense_splits')
       .insert({
         user_id: user.id,
-        amount: expense.amount,
-        category: expense.category,
-        type: 'expense',
-        description: expense.description,
-        date: expense.date
+        transaction_id: transaction.id,
+        total_amount: expense.amount,
+        is_shared: true,
+        split_method: expense.splitMethod,
+        paid_by: expense.paidBy,
+        paid_by_roommate_id: expense.paidByRoommateId,
+        notes: expense.notes || expense.description
       })
       .select()
       .single();
 
-    if (transactionError) throw transactionError;
+    if (splitError) throw splitError;
 
-    // 2. If it's a shared expense, create expense split
-    if (expense.isShared && expense.participants.length > 0) {
-      const { data: split, error: splitError } = await supabase
-        .from('expense_splits')
-        .insert({
-          user_id: user.id,
-          transaction_id: transaction.id,
-          total_amount: expense.amount,
-          is_shared: true,
-          split_method: expense.splitMethod,
-          paid_by: expense.paidBy,
-          paid_by_roommate_id: expense.paidByRoommateId,
-          notes: expense.notes || expense.description
-        })
-        .select()
-        .single();
+    // 3. Create split participants
+    const participants = expense.participants.map(p => ({
+      split_id: split.id,
+      participant_name: p.name,
+      roommate_id: p.roommateId,
+      amount_owed: p.amount,
+      amount_paid: 0,
+      is_settled: false
+    }));
 
-      if (splitError) throw splitError;
+    const { error: participantsError } = await supabase
+      .from('split_participants')
+      .insert(participants);
 
-      // 3. Create split participants (triggers will auto-create debts)
-      const participants = expense.participants.map(p => ({
-        split_id: split.id,
-        participant_name: p.name,
-        roommate_id: p.roommateId,
-        amount_owed: p.amount,
-        amount_paid: 0,
-        is_settled: false
+    if (participantsError) throw participantsError;
+
+    // 4. Create debts for each participant who owes money
+    const paidByName = expense.paidBy || 'You';
+    const debtsToCreate = expense.participants
+      .filter(p => p.name !== paidByName && p.amount > 0)
+      .map(p => ({
+        user_id: user.id,
+        person_name: p.name,
+        amount: p.amount,
+        original_amount: p.amount,
+        description: `From shared expense: ${expense.description || expense.category}`,
+        status: 'pending',
+        is_owed_to_me: paidByName === 'You'
       }));
 
-      const { error: participantsError } = await supabase
-        .from('split_participants')
-        .insert(participants);
+    if (debtsToCreate.length > 0) {
+      const { error: debtsError } = await supabase
+        .from('debts')
+        .insert(debtsToCreate);
 
-      if (participantsError) throw participantsError;
+      if (debtsError) throw debtsError;
     }
-  } catch (error) {
-    console.error('Error recording expense:', error);
-    throw error;
   }
 };
 
