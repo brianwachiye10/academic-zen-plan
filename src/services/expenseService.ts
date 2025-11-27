@@ -191,6 +191,44 @@ export const settleExpense = async (
 };
 
 // Get roommate balances
+// Delete an expense split and related data
+export const deleteExpenseSplit = async (splitId: string): Promise<void> => {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
+
+  // First, delete all participants (this will cascade through triggers)
+  const { error: participantsError } = await supabase
+    .from('split_participants')
+    .delete()
+    .eq('split_id', splitId);
+
+  if (participantsError) throw participantsError;
+
+  // Then delete the split itself
+  const { error: splitError } = await supabase
+    .from('expense_splits')
+    .delete()
+    .eq('id', splitId)
+    .eq('user_id', user.id);
+
+  if (splitError) throw splitError;
+
+  // Optionally delete the transaction if it exists
+  const { data: split } = await supabase
+    .from('expense_splits')
+    .select('transaction_id')
+    .eq('id', splitId)
+    .maybeSingle();
+
+  if (split?.transaction_id) {
+    await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', split.transaction_id)
+      .eq('user_id', user.id);
+  }
+};
+
 export const getRoommateBalances = async () => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');

@@ -70,7 +70,7 @@ export const DebtList = ({ debts, onUpdate }: DebtListProps) => {
             <SelectTrigger>
               <SelectValue placeholder="Filter by status" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background z-50">
               <SelectItem value="all">All Statuses</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="partially_paid">Partially Paid</SelectItem>
@@ -81,7 +81,7 @@ export const DebtList = ({ debts, onUpdate }: DebtListProps) => {
             <SelectTrigger>
               <SelectValue placeholder="Filter by type" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background z-50">
               <SelectItem value="all">All Types</SelectItem>
               <SelectItem value="owed-to-me">Owed to Me</SelectItem>
               <SelectItem value="i-owe">I Owe</SelectItem>
