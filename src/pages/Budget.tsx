@@ -127,12 +127,16 @@ export default function Budget() {
   }, []);
 
   const loadData = async () => {
-    // Load local storage data synchronously
-    setTransactions(getTransactions());
-    setBudgets(getBudgets());
-    setGoals(getFinancialGoals());
+    // Load local storage data first (instant)
+    const localTransactions = getTransactions();
+    const localBudgets = getBudgets();
+    const localGoals = getFinancialGoals();
     
-    // Load backend data in parallel
+    setTransactions(localTransactions);
+    setBudgets(localBudgets);
+    setGoals(localGoals);
+    
+    // Load backend data in parallel (optimized)
     try {
       const [roommatesData, splitsData, settlementsData, recurringData, debtsData, summaryData] = await Promise.all([
         getRoommates(),
@@ -153,7 +157,7 @@ export default function Budget() {
       console.error('Error loading data:', error);
       toast({ 
         title: "Error loading data", 
-        description: "Some data may not be available. Please refresh the page.",
+        description: "Some data may not be available.",
         variant: "destructive" 
       });
     }
@@ -758,7 +762,7 @@ export default function Budget() {
                 <SelectTrigger className="w-40">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background z-50">
                   <SelectItem value="all">All Types</SelectItem>
                   <SelectItem value="income">Income</SelectItem>
                   <SelectItem value="expense">Expense</SelectItem>
@@ -771,7 +775,7 @@ export default function Budget() {
                 <SelectTrigger className="w-48">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background z-50">
                   <SelectItem value="all">All Categories</SelectItem>
                   {[...INCOME_CATEGORIES, ...ALL_EXPENSE_CATEGORIES].map(cat => (
                     <SelectItem key={cat} value={cat}>{cat}</SelectItem>
@@ -825,7 +829,7 @@ export default function Budget() {
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-background z-50">
                           <SelectItem value="income">Income</SelectItem>
                           <SelectItem value="expense">Expense</SelectItem>
                         </SelectContent>
@@ -844,7 +848,7 @@ export default function Budget() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50 max-h-[300px] overflow-y-auto">
                         <SelectItem value="income-header" disabled className="font-semibold">Income Categories</SelectItem>
                         {INCOME_CATEGORIES.map(cat => (
                           <SelectItem key={cat} value={cat}>{cat}</SelectItem>
@@ -878,7 +882,7 @@ export default function Budget() {
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-background z-50">
                           <SelectItem value="cash">Cash</SelectItem>
                           <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                           <SelectItem value="mobile_money">M-Pesa</SelectItem>
@@ -933,7 +937,7 @@ export default function Budget() {
                               <SelectTrigger>
                                 <SelectValue />
                               </SelectTrigger>
-                              <SelectContent>
+                              <SelectContent className="bg-background z-50">
                                 <SelectItem value="equal">Equal Split</SelectItem>
                                 <SelectItem value="custom">Custom Amounts</SelectItem>
                               </SelectContent>
@@ -1007,9 +1011,14 @@ export default function Budget() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDeleteTransaction(transaction.id)}
+                          onClick={() => {
+                            if (confirm('Delete this transaction?')) {
+                              handleDeleteTransaction(transaction.id);
+                            }
+                          }}
+                          className="hover:bg-destructive/10"
                         >
-                          <Trash2 size={16} />
+                          <Trash2 size={16} className="text-destructive" />
                         </Button>
                       </div>
                     </div>
@@ -1150,7 +1159,7 @@ export default function Budget() {
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-background z-50">
                           {SHARED_EXPENSE_CATEGORIES.map(cat => (
                             <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                           ))}
@@ -1166,7 +1175,7 @@ export default function Budget() {
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="bg-background z-50">
                           <SelectItem value="daily">Daily</SelectItem>
                           <SelectItem value="weekly">Weekly</SelectItem>
                           <SelectItem value="monthly">Monthly</SelectItem>
@@ -1216,7 +1225,7 @@ export default function Budget() {
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="equal">Equal Split</SelectItem>
                         <SelectItem value="custom">Custom Amounts</SelectItem>
                       </SelectContent>
@@ -1407,7 +1416,7 @@ export default function Budget() {
                       <SelectTrigger>
                         <SelectValue placeholder="Select roommate" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         {roommates.filter(r => r.is_active).map(r => (
                           <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>
                         ))}
@@ -1424,7 +1433,7 @@ export default function Budget() {
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="cash">Cash</SelectItem>
                         <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                         <SelectItem value="mobile_money">M-Pesa</SelectItem>
@@ -1660,7 +1669,7 @@ export default function Budget() {
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="low">Low</SelectItem>
                         <SelectItem value="medium">Medium</SelectItem>
                         <SelectItem value="high">High</SelectItem>

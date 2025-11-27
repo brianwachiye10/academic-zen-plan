@@ -4,17 +4,29 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Search, Filter, Receipt, Users, User } from 'lucide-react';
-import { getExpenseHistory } from '@/services/expenseService';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Search, Receipt, Users, User, Trash2 } from 'lucide-react';
+import { getExpenseHistory, deleteExpenseSplit } from '@/services/expenseService';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 export const ExpenseHistory = () => {
   const [expenses, setExpenses] = useState<any[]>([]);
   const [filteredExpenses, setFilteredExpenses] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [expenseToDelete, setExpenseToDelete] = useState<string | null>(null);
 
   useEffect(() => {
     loadExpenses();
@@ -22,7 +34,7 @@ export const ExpenseHistory = () => {
 
   useEffect(() => {
     filterExpenses();
-  }, [expenses, searchTerm, categoryFilter, typeFilter]);
+  }, [expenses, searchTerm, typeFilter]);
 
   const loadExpenses = async () => {
     try {
@@ -54,6 +66,27 @@ export const ExpenseHistory = () => {
     setFilteredExpenses(filtered);
   };
 
+  const handleDeleteClick = (expenseId: string) => {
+    setExpenseToDelete(expenseId);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!expenseToDelete) return;
+
+    try {
+      await deleteExpenseSplit(expenseToDelete);
+      toast.success('Expense deleted successfully');
+      loadExpenses();
+    } catch (error) {
+      console.error('Error deleting expense:', error);
+      toast.error('Failed to delete expense');
+    } finally {
+      setDeleteDialogOpen(false);
+      setExpenseToDelete(null);
+    }
+  };
+
   if (loading) {
     return (
       <Card className="p-6">
@@ -83,7 +116,7 @@ export const ExpenseHistory = () => {
             <SelectTrigger className="w-full sm:w-40">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="bg-background z-50">
               <SelectItem value="all">All Types</SelectItem>
               <SelectItem value="shared">Shared</SelectItem>
               <SelectItem value="personal">Personal</SelectItem>
@@ -125,13 +158,23 @@ export const ExpenseHistory = () => {
                     )}
                   </div>
                 </div>
-                <div className="text-right flex-shrink-0">
-                  <p className="text-lg font-bold">
-                    KES {Number(expense.total_amount).toFixed(2)}
-                  </p>
-                  <Badge variant={expense.is_shared ? "default" : "outline"} className="text-xs">
-                    {expense.split_method === 'equal' ? 'Equal Split' : 'Custom Split'}
-                  </Badge>
+                <div className="flex items-start gap-2 flex-shrink-0">
+                  <div className="text-right">
+                    <p className="text-lg font-bold">
+                      KES {Number(expense.total_amount).toFixed(2)}
+                    </p>
+                    <Badge variant={expense.is_shared ? "default" : "outline"} className="text-xs">
+                      {expense.split_method === 'equal' ? 'Equal Split' : 'Custom Split'}
+                    </Badge>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDeleteClick(expense.id)}
+                    className="h-8 w-8"
+                  >
+                    <Trash2 size={16} className="text-destructive" />
+                  </Button>
                 </div>
               </div>
               {expense.is_shared && expense.split_participants && expense.split_participants.length > 0 && (
@@ -158,6 +201,23 @@ export const ExpenseHistory = () => {
           ))
         )}
       </div>
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Expense</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this expense? This will also remove all associated participant records and related debts. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirm} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
