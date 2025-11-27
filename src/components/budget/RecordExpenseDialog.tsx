@@ -175,7 +175,7 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background z-50">
                   <SelectItem value="food">Food & Dining</SelectItem>
                   <SelectItem value="utilities">Utilities</SelectItem>
                   <SelectItem value="rent">Rent</SelectItem>
@@ -224,7 +224,7 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="bg-background z-50">
                 <SelectItem value="You">You</SelectItem>
                 {roommates.map(r => (
                   <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>
@@ -255,7 +255,7 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="bg-background z-50">
                     <SelectItem value="equal">Split Equally</SelectItem>
                     <SelectItem value="custom">Custom Amounts</SelectItem>
                   </SelectContent>
@@ -274,7 +274,7 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
                 {participants.map((p, i) => (
                   <div key={i} className="flex gap-2 items-center">
                     <Select
-                      value={p.name}
+                      value={p.name || undefined}
                       onValueChange={(v) => {
                         const roommate = roommates.find(r => r.name === v);
                         updateParticipant(i, 'name', v);
@@ -284,7 +284,7 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
                       <SelectTrigger className="flex-1">
                         <SelectValue placeholder="Select person" />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-background z-50">
                         <SelectItem value="You">You</SelectItem>
                         {roommates.map(r => (
                           <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>
