@@ -5,8 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DollarSign } from 'lucide-react';
-import { Debt, createSettlement } from '@/services/debtService';
-import { toast } from 'sonner';
+import { Debt } from '@/services/debtService';
+import { useFinancialData } from '@/hooks/useFinancialData';
 
 interface SettleDebtDialogProps {
   debt: Debt;
@@ -21,6 +21,7 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
     notes: ''
   });
   const [loading, setLoading] = useState(false);
+  const { settleDebt } = useFinancialData();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,27 +29,23 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
 
     const amount = parseFloat(formData.amount);
     if (amount <= 0 || amount > Number(debt.amount)) {
-      toast.error('Invalid payment amount');
       setLoading(false);
       return;
     }
 
     try {
-      await createSettlement({
-        debt_id: debt.id,
+      await settleDebt(
+        debt.id,
         amount,
-        payment_method: formData.payment_method || null,
-        notes: formData.notes || null,
-        settled_at: new Date().toISOString()
-      });
+        formData.payment_method || undefined,
+        formData.notes || undefined
+      );
 
-      toast.success('Payment recorded successfully');
       setOpen(false);
       setFormData({ amount: '', payment_method: '', notes: '' });
       onSuccess();
     } catch (error) {
-      console.error('Error recording settlement:', error);
-      toast.error('Failed to record payment');
+      // Error handling is done in the hook
     } finally {
       setLoading(false);
     }
