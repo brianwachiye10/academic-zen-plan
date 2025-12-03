@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { format, addDays, startOfWeek, isToday } from 'date-fns';
-import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +27,7 @@ import { TimetableService, TimetableEntry, TimetableEntryInput } from '@/service
 import { DataService } from '@/services/dataService';
 import { Course } from '@/types';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TIME_SLOTS = Array.from({ length: 16 }, (_, i) => `${(6 + i).toString().padStart(2, '0')}:00`);
@@ -42,6 +43,9 @@ export default function Timetable() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimetableEntry | null>(null);
   const [currentWeekStart, setCurrentWeekStart] = useState(startOfWeek(new Date()));
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
+  const [importSchedules, setImportSchedules] = useState<Record<string, { day: number; start: string; end: string }>>({});
   const [formData, setFormData] = useState<TimetableEntryInput>({
     title: '',
     day_of_week: 1,
@@ -148,6 +152,69 @@ export default function Timetable() {
     }
   };
 
+  const toggleCourseSelection = (courseId: string) => {
+    if (selectedCourses.includes(courseId)) {
+      setSelectedCourses(prev => prev.filter(id => id !== courseId));
+      setImportSchedules(prev => {
+        const updated = { ...prev };
+        delete updated[courseId];
+        return updated;
+      });
+    } else {
+      setSelectedCourses(prev => [...prev, courseId]);
+      setImportSchedules(prev => ({
+        ...prev,
+        [courseId]: { day: 1, start: '09:00', end: '10:00' }
+      }));
+    }
+  };
+
+  const updateImportSchedule = (courseId: string, field: 'day' | 'start' | 'end', value: string | number) => {
+    setImportSchedules(prev => ({
+      ...prev,
+      [courseId]: { ...prev[courseId], [field]: value }
+    }));
+  };
+
+  const handleImportCourses = async () => {
+    if (selectedCourses.length === 0) {
+      toast.error('Please select at least one course');
+      return;
+    }
+
+    let successCount = 0;
+    for (const courseId of selectedCourses) {
+      const course = courses.find(c => c.id === courseId);
+      const schedule = importSchedules[courseId];
+      
+      if (course && schedule) {
+        const entry: TimetableEntryInput = {
+          course_id: courseId,
+          title: `${course.code} - ${course.name}`,
+          day_of_week: schedule.day,
+          start_time: schedule.start,
+          end_time: schedule.end,
+          venue: course.venue || '',
+          color: course.color || COLORS[0],
+          is_recurring: true,
+        };
+
+        const result = await TimetableService.saveTimetableEntry(entry);
+        if (result) successCount++;
+      }
+    }
+
+    if (successCount > 0) {
+      toast.success(`Imported ${successCount} class${successCount > 1 ? 'es' : ''} to timetable`);
+      await loadData();
+      setImportDialogOpen(false);
+      setSelectedCourses([]);
+      setImportSchedules({});
+    } else {
+      toast.error('Failed to import courses');
+    }
+  };
+
   const getEntryStyle = (entry: TimetableEntry) => {
     const startHour = parseInt(entry.start_time.split(':')[0]);
     const startMinute = parseInt(entry.start_time.split(':')[1]);
@@ -174,16 +241,121 @@ export default function Timetable() {
           <p className="text-muted-foreground">Manage your weekly class schedule</p>
         </div>
         
-        <Dialog open={dialogOpen} onOpenChange={(open) => {
-          setDialogOpen(open);
-          if (!open) resetForm();
-        }}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Class
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          {courses.length > 0 && (
+            <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <Download className="mr-2 h-4 w-4" />
+                  Import from Courses
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Import Courses to Timetable</DialogTitle>
+                </DialogHeader>
+                
+                <div className="space-y-4 py-4">
+                  <p className="text-sm text-muted-foreground">
+                    Select courses and set their schedule to add them to your timetable.
+                  </p>
+                  
+                  <div className="space-y-3">
+                    {courses.map(course => {
+                      const isSelected = selectedCourses.includes(course.id);
+                      const schedule = importSchedules[course.id];
+                      
+                      return (
+                        <div
+                          key={course.id}
+                          className={cn(
+                            "border rounded-lg p-4 transition-colors",
+                            isSelected ? "border-primary bg-primary/5" : "border-border"
+                          )}
+                        >
+                          <div className="flex items-start gap-3">
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => toggleCourseSelection(course.id)}
+                            />
+                            <div className="flex-1 space-y-3">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="w-3 h-3 rounded-full"
+                                  style={{ backgroundColor: course.color }}
+                                />
+                                <span className="font-medium">{course.code}</span>
+                                <span className="text-sm text-muted-foreground">{course.name}</span>
+                              </div>
+                              
+                              {isSelected && schedule && (
+                                <div className="grid grid-cols-3 gap-2 pt-2">
+                                  <div>
+                                    <Label className="text-xs">Day</Label>
+                                    <Select
+                                      value={schedule.day.toString()}
+                                      onValueChange={(v) => updateImportSchedule(course.id, 'day', parseInt(v))}
+                                    >
+                                      <SelectTrigger className="h-8">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        {DAYS.map((day, i) => (
+                                          <SelectItem key={i} value={i.toString()}>{day}</SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs">Start</Label>
+                                    <Input
+                                      type="time"
+                                      className="h-8"
+                                      value={schedule.start}
+                                      onChange={(e) => updateImportSchedule(course.id, 'start', e.target.value)}
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs">End</Label>
+                                    <Input
+                                      type="time"
+                                      className="h-8"
+                                      value={schedule.end}
+                                      onChange={(e) => updateImportSchedule(course.id, 'end', e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  
+                  <Button
+                    onClick={handleImportCourses}
+                    className="w-full"
+                    disabled={selectedCourses.length === 0}
+                  >
+                    <Check className="mr-2 h-4 w-4" />
+                    Import {selectedCourses.length} Course{selectedCourses.length !== 1 ? 's' : ''}
+                  </Button>
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
+          
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) resetForm();
+          }}>
+            <DialogTrigger asChild>
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Class
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>{editingEntry ? 'Edit Class' : 'Add New Class'}</DialogTitle>
@@ -303,6 +475,7 @@ export default function Timetable() {
             </div>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       {/* Week Navigation */}
