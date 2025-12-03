@@ -108,59 +108,59 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 md:space-y-8 animate-fade-in">
       {/* Header */}
       <div>
-        <h1 className="text-4xl font-bold mb-2">Welcome back!</h1>
-        <p className="text-muted-foreground text-lg">
+        <h1 className="text-2xl md:text-4xl font-bold mb-1 md:mb-2">Welcome back!</h1>
+        <p className="text-muted-foreground text-sm md:text-lg">
           {format(today, 'EEEE, MMMM d, yyyy')}
         </p>
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="p-6 hover:shadow-lg transition-shadow">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Total Courses</p>
-              <p className="text-3xl font-bold">{courses.length}</p>
+              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Total Courses</p>
+              <p className="text-2xl md:text-3xl font-bold">{courses.length}</p>
             </div>
-            <BookOpen className="text-primary" size={32} />
+            <BookOpen className="text-primary h-6 w-6 md:h-8 md:w-8" />
           </div>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-shadow">
+        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Active Assignments</p>
-              <p className="text-3xl font-bold">{upcomingAssignments.length}</p>
+              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Active Tasks</p>
+              <p className="text-2xl md:text-3xl font-bold">{upcomingAssignments.length}</p>
             </div>
-            <ClipboardCheck className="text-accent" size={32} />
+            <ClipboardCheck className="text-accent h-6 w-6 md:h-8 md:w-8" />
           </div>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-shadow">
+        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Today's Events</p>
-              <p className="text-3xl font-bold">{todayEvents.length}</p>
+              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Today's Events</p>
+              <p className="text-2xl md:text-3xl font-bold">{todayEvents.length}</p>
             </div>
-            <CalendarIcon className="text-success" size={32} />
+            <CalendarIcon className="text-success h-6 w-6 md:h-8 md:w-8" />
           </div>
         </Card>
 
-        <Card className="p-6 hover:shadow-lg transition-shadow">
+        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground mb-1">Overdue Tasks</p>
-              <p className="text-3xl font-bold text-destructive">{overdueCount}</p>
+              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Overdue</p>
+              <p className="text-2xl md:text-3xl font-bold text-destructive">{overdueCount}</p>
             </div>
-            <Clock className="text-destructive" size={32} />
+            <Clock className="text-destructive h-6 w-6 md:h-8 md:w-8" />
           </div>
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         {/* Today's Classes */}
         <Card className="lg:col-span-2 p-6">
           <div className="flex items-center justify-between mb-4">

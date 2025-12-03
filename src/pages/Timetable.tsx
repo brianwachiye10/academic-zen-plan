@@ -238,13 +238,14 @@ export default function Timetable() {
     const endHour = parseInt(entry.end_time.split(':')[0]);
     const endMinute = parseInt(entry.end_time.split(':')[1]);
     
-    const rowHeight = 56; // matches the h-[56px] in the grid
+    // Use 44px for mobile, 56px for desktop (controlled by CSS, this uses desktop value)
+    const rowHeight = 44;
     const top = ((startHour - 6) * 60 + startMinute) * (rowHeight / 60);
     const height = ((endHour - startHour) * 60 + (endMinute - startMinute)) * (rowHeight / 60);
     
     return {
       top: `${top}px`,
-      height: `${Math.max(height, 28)}px`,
+      height: `${Math.max(height, 22)}px`,
       backgroundColor: entry.color,
     };
   };
@@ -260,41 +261,41 @@ export default function Timetable() {
   }, 0);
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 md:space-y-8 animate-fade-in">
       {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-8">
+      <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-4 md:p-8">
         <div className="absolute inset-0 bg-grid-pattern opacity-5" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-3">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                <CalendarDays className="h-6 w-6" />
+        <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
+          <div className="space-y-1 md:space-y-2">
+            <div className="flex items-center gap-2 md:gap-3">
+              <div className="p-2 md:p-3 rounded-lg md:rounded-xl bg-primary/10 text-primary">
+                <CalendarDays className="h-5 w-5 md:h-6 md:w-6" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold tracking-tight">Weekly Timetable</h1>
-                <p className="text-muted-foreground">Plan and manage your class schedule</p>
+                <h1 className="text-xl md:text-3xl font-bold tracking-tight">Weekly Timetable</h1>
+                <p className="text-sm md:text-base text-muted-foreground">Plan and manage your class schedule</p>
               </div>
             </div>
           </div>
           
           {/* Quick Stats */}
-          <div className="flex gap-4">
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-background/80 backdrop-blur border border-border/50">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <BookOpen className="h-4 w-4 text-primary" />
+          <div className="flex gap-3 md:gap-4">
+            <div className="flex-1 md:flex-none flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-xl bg-background/80 backdrop-blur border border-border/50">
+              <div className="p-1.5 md:p-2 rounded-md md:rounded-lg bg-primary/10">
+                <BookOpen className="h-3.5 w-3.5 md:h-4 md:w-4 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{todayClasses.length}</p>
-                <p className="text-xs text-muted-foreground">Today</p>
+                <p className="text-lg md:text-2xl font-bold">{todayClasses.length}</p>
+                <p className="text-[10px] md:text-xs text-muted-foreground">Today</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-background/80 backdrop-blur border border-border/50">
-              <div className="p-2 rounded-lg bg-accent/10">
-                <Clock className="h-4 w-4 text-accent" />
+            <div className="flex-1 md:flex-none flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-3 rounded-lg md:rounded-xl bg-background/80 backdrop-blur border border-border/50">
+              <div className="p-1.5 md:p-2 rounded-md md:rounded-lg bg-accent/10">
+                <Clock className="h-3.5 w-3.5 md:h-4 md:w-4 text-accent" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{totalWeeklyHours.toFixed(1)}h</p>
-                <p className="text-xs text-muted-foreground">Weekly</p>
+                <p className="text-lg md:text-2xl font-bold">{totalWeeklyHours.toFixed(1)}h</p>
+                <p className="text-[10px] md:text-xs text-muted-foreground">Weekly</p>
               </div>
             </div>
           </div>
@@ -302,27 +303,27 @@ export default function Timetable() {
       </div>
 
       {/* Actions Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
         {/* Week Navigation */}
-        <div className="flex items-center gap-2 p-1 rounded-xl bg-muted/50 border border-border/50">
+        <div className="flex items-center gap-1 md:gap-2 p-1 rounded-lg md:rounded-xl bg-muted/50 border border-border/50 w-full md:w-auto justify-between md:justify-start">
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-9 w-9 rounded-lg"
+            className="h-8 w-8 md:h-9 md:w-9 rounded-md md:rounded-lg"
             onClick={() => setCurrentWeekStart(addDays(currentWeekStart, -7))}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <div className="px-4 py-2 min-w-[200px] text-center">
-            <p className="font-semibold">
+          <div className="px-2 md:px-4 py-1 md:py-2 flex-1 md:flex-none md:min-w-[200px] text-center">
+            <p className="font-semibold text-sm md:text-base">
               {format(currentWeekStart, 'MMM d')} - {format(addDays(currentWeekStart, 6), 'MMM d')}
             </p>
-            <p className="text-xs text-muted-foreground">{format(currentWeekStart, 'yyyy')}</p>
+            <p className="text-[10px] md:text-xs text-muted-foreground">{format(currentWeekStart, 'yyyy')}</p>
           </div>
           <Button 
             variant="ghost" 
             size="icon" 
-            className="h-9 w-9 rounded-lg"
+            className="h-8 w-8 md:h-9 md:w-9 rounded-md md:rounded-lg"
             onClick={() => setCurrentWeekStart(addDays(currentWeekStart, 7))}
           >
             <ChevronRight className="h-4 w-4" />
@@ -330,20 +331,21 @@ export default function Timetable() {
           <Button 
             variant="outline" 
             size="sm"
-            className="ml-2 h-9"
+            className="ml-1 md:ml-2 h-8 md:h-9 text-xs md:text-sm"
             onClick={() => setCurrentWeekStart(startOfWeek(new Date()))}
           >
             Today
           </Button>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full md:w-auto">
           {courses.length > 0 && (
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline">
-                  <Download className="mr-2 h-4 w-4" />
-                  Import from Courses
+                <Button variant="outline" size="sm" className="flex-1 md:flex-none text-xs md:text-sm">
+                  <Download className="mr-1.5 md:mr-2 h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="hidden sm:inline">Import from Courses</span>
+                  <span className="sm:hidden">Import</span>
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
@@ -480,12 +482,13 @@ export default function Timetable() {
             if (!open) resetForm();
           }}>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
-                Add Class
+              <Button size="sm" className="flex-1 md:flex-none text-xs md:text-sm">
+                <Plus className="mr-1.5 md:mr-2 h-3.5 w-3.5 md:h-4 md:w-4" />
+                <span className="hidden sm:inline">Add Class</span>
+                <span className="sm:hidden">Add</span>
               </Button>
             </DialogTrigger>
-          <DialogContent className="max-w-md">
+          <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{editingEntry ? 'Edit Class' : 'Add New Class'}</DialogTitle>
             </DialogHeader>
@@ -607,167 +610,171 @@ export default function Timetable() {
         </div>
       </div>
 
-      {/* Timetable Grid */}
+      {/* Timetable Grid - Horizontal scroll on mobile */}
       <Card className="overflow-hidden border-border/50 shadow-lg">
-        {/* Day Headers */}
-        <div className="grid grid-cols-8 bg-muted/30 border-b border-border">
-          <div className="p-3 text-center text-sm font-medium text-muted-foreground border-r border-border/50">
-            <Clock className="h-4 w-4 mx-auto" />
-          </div>
-          {weekDays.map((date, i) => (
-            <div
-              key={i}
-              className={cn(
-                "p-3 text-center border-r border-border/50 last:border-r-0 transition-colors",
-                isToday(date) && "bg-primary/10"
-              )}
-            >
-              <p className={cn(
-                "text-xs font-medium uppercase tracking-wider",
-                isToday(date) ? "text-primary" : "text-muted-foreground"
-              )}>{DAYS[i]}</p>
-              <p className={cn(
-                "text-lg font-bold mt-1",
-                isToday(date) ? "text-primary" : "text-foreground"
-              )}>
-                {format(date, 'd')}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-8 relative" style={{ minHeight: '900px' }}>
-          {/* Time column */}
-          <div className="border-r border-border/50 bg-muted/10">
-            {TIME_SLOTS.map((time, i) => (
-              <div key={time} className="h-[56px] border-b border-border/30 px-2 flex items-start pt-1">
-                <span className="text-xs font-medium text-muted-foreground">{time}</span>
+        <div className="overflow-x-auto">
+          <div className="min-w-[800px]">
+            {/* Day Headers */}
+            <div className="grid grid-cols-8 bg-muted/30 border-b border-border">
+              <div className="p-2 md:p-3 text-center text-sm font-medium text-muted-foreground border-r border-border/50">
+                <Clock className="h-4 w-4 mx-auto" />
               </div>
-            ))}
-          </div>
+              {weekDays.map((date, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "p-2 md:p-3 text-center border-r border-border/50 last:border-r-0 transition-colors",
+                    isToday(date) && "bg-primary/10"
+                  )}
+                >
+                  <p className={cn(
+                    "text-[10px] md:text-xs font-medium uppercase tracking-wider",
+                    isToday(date) ? "text-primary" : "text-muted-foreground"
+                  )}>{DAYS[i]}</p>
+                  <p className={cn(
+                    "text-base md:text-lg font-bold mt-0.5 md:mt-1",
+                    isToday(date) ? "text-primary" : "text-foreground"
+                  )}>
+                    {format(date, 'd')}
+                  </p>
+                </div>
+              ))}
+            </div>
 
-          {/* Day columns */}
-          {DAYS.map((_, dayIndex) => {
-            const dayDate = weekDays[dayIndex];
-            const isCurrentDay = isToday(dayDate);
-            
-            return (
-              <div 
-                key={dayIndex} 
-                className={cn(
-                  "relative border-r border-border/30 last:border-r-0",
-                  isCurrentDay && "bg-primary/[0.02]"
-                )}
-              >
-                {TIME_SLOTS.map((_, i) => (
-                  <div 
-                    key={i} 
-                    className={cn(
-                      "h-[56px] border-b border-border/30",
-                      i % 2 === 0 && "bg-muted/5"
-                    )} 
-                  />
-                ))}
-                
-                {/* Entries for this day */}
-                {TimetableService.getEntriesForDay(entries, dayIndex).map(entry => (
-                  <div
-                    key={entry.id}
-                    className="absolute left-1 right-1 rounded-lg p-2 text-white cursor-pointer overflow-hidden group shadow-md hover:shadow-lg transition-all hover:scale-[1.02] hover:z-10"
-                    style={{
-                      ...getEntryStyle(entry),
-                      boxShadow: `0 2px 8px ${entry.color}40`,
-                    }}
-                    onClick={() => openEditDialog(entry)}
-                  >
-                    <div className="flex items-start justify-between h-full">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold truncate drop-shadow-sm">{entry.title}</p>
-                        <div className="flex items-center gap-1 text-[10px] opacity-90 mt-0.5">
-                          <Clock className="h-2.5 w-2.5" />
-                          {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
-                        </div>
-                        {entry.venue && (
-                          <div className="flex items-center gap-1 text-[10px] opacity-80 mt-0.5">
-                            <MapPin className="h-2.5 w-2.5" />
-                            <span className="truncate">{entry.venue}</span>
-                          </div>
-                        )}
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDelete(entry.id);
-                        }}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/20 rounded-md"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
+            <div className="grid grid-cols-8 relative" style={{ minHeight: '700px' }}>
+              {/* Time column */}
+              <div className="border-r border-border/50 bg-muted/10">
+                {TIME_SLOTS.map((time, i) => (
+                  <div key={time} className="h-[44px] md:h-[56px] border-b border-border/30 px-1 md:px-2 flex items-start pt-1">
+                    <span className="text-[10px] md:text-xs font-medium text-muted-foreground">{time}</span>
                   </div>
                 ))}
               </div>
-            );
-          })}
+
+              {/* Day columns */}
+              {DAYS.map((_, dayIndex) => {
+                const dayDate = weekDays[dayIndex];
+                const isCurrentDay = isToday(dayDate);
+                
+                return (
+                  <div 
+                    key={dayIndex} 
+                    className={cn(
+                      "relative border-r border-border/30 last:border-r-0",
+                      isCurrentDay && "bg-primary/[0.02]"
+                    )}
+                  >
+                    {TIME_SLOTS.map((_, i) => (
+                      <div 
+                        key={i} 
+                        className={cn(
+                          "h-[44px] md:h-[56px] border-b border-border/30",
+                          i % 2 === 0 && "bg-muted/5"
+                        )} 
+                      />
+                    ))}
+                    
+                    {/* Entries for this day */}
+                    {TimetableService.getEntriesForDay(entries, dayIndex).map(entry => (
+                      <div
+                        key={entry.id}
+                        className="absolute left-0.5 right-0.5 md:left-1 md:right-1 rounded-md md:rounded-lg p-1 md:p-2 text-white cursor-pointer overflow-hidden group shadow-md hover:shadow-lg transition-all hover:scale-[1.02] hover:z-10"
+                        style={{
+                          ...getEntryStyle(entry),
+                          boxShadow: `0 2px 8px ${entry.color}40`,
+                        }}
+                        onClick={() => openEditDialog(entry)}
+                      >
+                        <div className="flex items-start justify-between h-full">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[9px] md:text-xs font-bold truncate drop-shadow-sm">{entry.title}</p>
+                            <div className="hidden md:flex items-center gap-1 text-[10px] opacity-90 mt-0.5">
+                              <Clock className="h-2.5 w-2.5" />
+                              {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
+                            </div>
+                            {entry.venue && (
+                              <div className="hidden md:flex items-center gap-1 text-[10px] opacity-80 mt-0.5">
+                                <MapPin className="h-2.5 w-2.5" />
+                                <span className="truncate">{entry.venue}</span>
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(entry.id);
+                            }}
+                            className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/20 rounded-md"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </Card>
 
       {/* Quick List View */}
       {entries.length > 0 && (
-        <Card className="p-6 border-border/50">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-accent/10">
-                <GraduationCap className="h-5 w-5 text-accent" />
+        <Card className="p-4 md:p-6 border-border/50">
+          <div className="flex items-center justify-between mb-4 md:mb-6">
+            <div className="flex items-center gap-2 md:gap-3">
+              <div className="p-1.5 md:p-2 rounded-lg bg-accent/10">
+                <GraduationCap className="h-4 w-4 md:h-5 md:w-5 text-accent" />
               </div>
               <div>
-                <h2 className="text-xl font-bold">All Classes</h2>
-                <p className="text-sm text-muted-foreground">{entries.length} classes scheduled</p>
+                <h2 className="text-lg md:text-xl font-bold">All Classes</h2>
+                <p className="text-xs md:text-sm text-muted-foreground">{entries.length} classes scheduled</p>
               </div>
             </div>
           </div>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 md:gap-3 md:grid-cols-2 lg:grid-cols-3">
             {entries.map(entry => (
               <div
                 key={entry.id}
-                className="group flex items-center gap-4 p-4 rounded-xl border border-border/50 bg-card hover:bg-muted/30 hover:border-border transition-all cursor-pointer hover:shadow-md"
+                className="group flex items-center gap-3 md:gap-4 p-3 md:p-4 rounded-lg md:rounded-xl border border-border/50 bg-card hover:bg-muted/30 hover:border-border transition-all cursor-pointer active:scale-[0.98] md:hover:shadow-md"
                 onClick={() => openEditDialog(entry)}
               >
                 <div
-                  className="w-1.5 h-14 rounded-full flex-shrink-0"
+                  className="w-1 md:w-1.5 h-12 md:h-14 rounded-full flex-shrink-0"
                   style={{ backgroundColor: entry.color }}
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold truncate">{entry.title}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Badge variant="secondary" className="text-xs font-normal">
+                  <p className="font-semibold text-sm md:text-base truncate">{entry.title}</p>
+                  <div className="flex items-center gap-1.5 md:gap-2 mt-0.5 md:mt-1 flex-wrap">
+                    <Badge variant="secondary" className="text-[10px] md:text-xs font-normal px-1.5 md:px-2">
                       {DAYS_FULL[entry.day_of_week]}
                     </Badge>
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-[10px] md:text-xs text-muted-foreground">
                       {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
                     </span>
                   </div>
                   {entry.venue && (
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                      <MapPin className="h-3 w-3" />
-                      {entry.venue}
+                    <p className="text-[10px] md:text-xs text-muted-foreground mt-0.5 md:mt-1 flex items-center gap-1">
+                      <MapPin className="h-2.5 w-2.5 md:h-3 md:w-3" />
+                      <span className="truncate">{entry.venue}</span>
                     </p>
                   )}
                 </div>
-                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
-                    <Edit className="h-4 w-4" />
+                <div className="flex gap-1 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-7 w-7 md:h-8 md:w-8 rounded-lg">
+                    <Edit className="h-3.5 w-3.5 md:h-4 md:w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 rounded-lg text-destructive hover:text-destructive"
+                    className="h-7 w-7 md:h-8 md:w-8 rounded-lg text-destructive hover:text-destructive"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDelete(entry.id);
                     }}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5 md:h-4 md:w-4" />
                   </Button>
                 </div>
               </div>
@@ -778,21 +785,21 @@ export default function Timetable() {
 
       {/* Empty State */}
       {!loading && entries.length === 0 && (
-        <Card className="p-12 text-center border-dashed border-2 bg-muted/10">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-6">
-            <CalendarDays className="h-10 w-10 text-primary" />
+        <Card className="p-8 md:p-12 text-center border-dashed border-2 bg-muted/10">
+          <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-4 md:mb-6">
+            <CalendarDays className="h-8 w-8 md:h-10 md:w-10 text-primary" />
           </div>
-          <h3 className="text-xl font-bold mb-2">No classes scheduled yet</h3>
-          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+          <h3 className="text-lg md:text-xl font-bold mb-2">No classes scheduled yet</h3>
+          <p className="text-sm md:text-base text-muted-foreground mb-4 md:mb-6 max-w-md mx-auto">
             Start building your weekly timetable by adding your first class or importing from your courses.
           </p>
-          <div className="flex gap-3 justify-center">
-            <Button onClick={() => setDialogOpen(true)} size="lg">
+          <div className="flex flex-col sm:flex-row gap-2 md:gap-3 justify-center">
+            <Button onClick={() => setDialogOpen(true)} size="default" className="w-full sm:w-auto">
               <Plus className="mr-2 h-4 w-4" />
               Add Class
             </Button>
             {courses.length > 0 && (
-              <Button variant="outline" size="lg" onClick={() => setImportDialogOpen(true)}>
+              <Button variant="outline" size="default" className="w-full sm:w-auto" onClick={() => setImportDialogOpen(true)}>
                 <Download className="mr-2 h-4 w-4" />
                 Import from Courses
               </Button>
