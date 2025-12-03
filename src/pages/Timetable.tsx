@@ -45,7 +45,7 @@ export default function Timetable() {
   const [currentWeekStart, setCurrentWeekStart] = useState(startOfWeek(new Date()));
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [selectedCourses, setSelectedCourses] = useState<string[]>([]);
-  const [importSchedules, setImportSchedules] = useState<Record<string, { day: number; start: string; end: string }>>({});
+  const [importSchedules, setImportSchedules] = useState<Record<string, Array<{ id: string; day: number; start: string; end: string; label: string }>>>({});
   const [formData, setFormData] = useState<TimetableEntryInput>({
     title: '',
     day_of_week: 1,
@@ -164,15 +164,29 @@ export default function Timetable() {
       setSelectedCourses(prev => [...prev, courseId]);
       setImportSchedules(prev => ({
         ...prev,
-        [courseId]: { day: 1, start: '09:00', end: '10:00' }
+        [courseId]: [{ id: crypto.randomUUID(), day: 1, start: '09:00', end: '10:00', label: 'Lecture' }]
       }));
     }
   };
 
-  const updateImportSchedule = (courseId: string, field: 'day' | 'start' | 'end', value: string | number) => {
+  const addSessionToCourse = (courseId: string) => {
     setImportSchedules(prev => ({
       ...prev,
-      [courseId]: { ...prev[courseId], [field]: value }
+      [courseId]: [...(prev[courseId] || []), { id: crypto.randomUUID(), day: 1, start: '14:00', end: '15:00', label: 'Lab' }]
+    }));
+  };
+
+  const removeSessionFromCourse = (courseId: string, sessionId: string) => {
+    setImportSchedules(prev => ({
+      ...prev,
+      [courseId]: prev[courseId].filter(s => s.id !== sessionId)
+    }));
+  };
+
+  const updateImportSchedule = (courseId: string, sessionId: string, field: 'day' | 'start' | 'end' | 'label', value: string | number) => {
+    setImportSchedules(prev => ({
+      ...prev,
+      [courseId]: prev[courseId].map(s => s.id === sessionId ? { ...s, [field]: value } : s)
     }));
   };
 
@@ -185,22 +199,24 @@ export default function Timetable() {
     let successCount = 0;
     for (const courseId of selectedCourses) {
       const course = courses.find(c => c.id === courseId);
-      const schedule = importSchedules[courseId];
+      const sessions = importSchedules[courseId];
       
-      if (course && schedule) {
-        const entry: TimetableEntryInput = {
-          course_id: courseId,
-          title: `${course.code} - ${course.name}`,
-          day_of_week: schedule.day,
-          start_time: schedule.start,
-          end_time: schedule.end,
-          venue: course.venue || '',
-          color: course.color || COLORS[0],
-          is_recurring: true,
-        };
+      if (course && sessions) {
+        for (const session of sessions) {
+          const entry: TimetableEntryInput = {
+            course_id: courseId,
+            title: session.label ? `${course.code} - ${session.label}` : `${course.code} - ${course.name}`,
+            day_of_week: session.day,
+            start_time: session.start,
+            end_time: session.end,
+            venue: course.venue || '',
+            color: course.color || COLORS[0],
+            is_recurring: true,
+          };
 
-        const result = await TimetableService.saveTimetableEntry(entry);
-        if (result) successCount++;
+          const result = await TimetableService.saveTimetableEntry(entry);
+          if (result) successCount++;
+        }
       }
     }
 
@@ -288,42 +304,75 @@ export default function Timetable() {
                                 <span className="text-sm text-muted-foreground">{course.name}</span>
                               </div>
                               
-                              {isSelected && schedule && (
-                                <div className="grid grid-cols-3 gap-2 pt-2">
-                                  <div>
-                                    <Label className="text-xs">Day</Label>
-                                    <Select
-                                      value={schedule.day.toString()}
-                                      onValueChange={(v) => updateImportSchedule(course.id, 'day', parseInt(v))}
-                                    >
-                                      <SelectTrigger className="h-8">
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        {DAYS.map((day, i) => (
-                                          <SelectItem key={i} value={i.toString()}>{day}</SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                  <div>
-                                    <Label className="text-xs">Start</Label>
-                                    <Input
-                                      type="time"
-                                      className="h-8"
-                                      value={schedule.start}
-                                      onChange={(e) => updateImportSchedule(course.id, 'start', e.target.value)}
-                                    />
-                                  </div>
-                                  <div>
-                                    <Label className="text-xs">End</Label>
-                                    <Input
-                                      type="time"
-                                      className="h-8"
-                                      value={schedule.end}
-                                      onChange={(e) => updateImportSchedule(course.id, 'end', e.target.value)}
-                                    />
-                                  </div>
+                              {isSelected && schedule && schedule.length > 0 && (
+                                <div className="space-y-3 pt-2">
+                                  {schedule.map((session, idx) => (
+                                    <div key={session.id} className="space-y-2 p-3 bg-muted/50 rounded-md">
+                                      <div className="flex items-center justify-between">
+                                        <Input
+                                          value={session.label}
+                                          onChange={(e) => updateImportSchedule(course.id, session.id, 'label', e.target.value)}
+                                          placeholder="Session label (e.g., Lecture, Lab)"
+                                          className="h-7 text-xs flex-1 mr-2"
+                                        />
+                                        {schedule.length > 1 && (
+                                          <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-6 w-6 text-destructive"
+                                            onClick={() => removeSessionFromCourse(course.id, session.id)}
+                                          >
+                                            <Trash2 className="h-3 w-3" />
+                                          </Button>
+                                        )}
+                                      </div>
+                                      <div className="grid grid-cols-3 gap-2">
+                                        <div>
+                                          <Label className="text-xs">Day</Label>
+                                          <Select
+                                            value={session.day.toString()}
+                                            onValueChange={(v) => updateImportSchedule(course.id, session.id, 'day', parseInt(v))}
+                                          >
+                                            <SelectTrigger className="h-8">
+                                              <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                              {DAYS.map((day, i) => (
+                                                <SelectItem key={i} value={i.toString()}>{day}</SelectItem>
+                                              ))}
+                                            </SelectContent>
+                                          </Select>
+                                        </div>
+                                        <div>
+                                          <Label className="text-xs">Start</Label>
+                                          <Input
+                                            type="time"
+                                            className="h-8"
+                                            value={session.start}
+                                            onChange={(e) => updateImportSchedule(course.id, session.id, 'start', e.target.value)}
+                                          />
+                                        </div>
+                                        <div>
+                                          <Label className="text-xs">End</Label>
+                                          <Input
+                                            type="time"
+                                            className="h-8"
+                                            value={session.end}
+                                            onChange={(e) => updateImportSchedule(course.id, session.id, 'end', e.target.value)}
+                                          />
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ))}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full h-7 text-xs"
+                                    onClick={() => addSessionToCourse(course.id)}
+                                  >
+                                    <Plus className="h-3 w-3 mr-1" />
+                                    Add Another Session
+                                  </Button>
                                 </div>
                               )}
                             </div>
