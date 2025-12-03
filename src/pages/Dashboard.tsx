@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { format, startOfWeek, addDays, isToday, isBefore, startOfDay, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
-import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp, Wallet } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp, Wallet, Table, MapPin } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Course, Assignment, CalendarEvent } from '@/types';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { DataService } from '@/services/dataService';
+import { TimetableService, TimetableEntry } from '@/services/timetableService';
 import { getTransactions, getBudgets } from '@/lib/storage';
 
 export default function Dashboard() {
@@ -15,6 +16,7 @@ export default function Dashboard() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [todaysClasses, setTodaysClasses] = useState<TimetableEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const today = new Date();
 
@@ -22,14 +24,16 @@ export default function Dashboard() {
     const loadData = async () => {
       setLoading(true);
       try {
-        const [coursesData, assignmentsData, eventsData] = await Promise.all([
+        const [coursesData, assignmentsData, eventsData, classesData] = await Promise.all([
           DataService.getCourses(),
           DataService.getAssignments(),
-          DataService.getCalendarEvents()
+          DataService.getCalendarEvents(),
+          TimetableService.getTodaysClasses()
         ]);
         setCourses(coursesData);
         setAssignments(assignmentsData);
         setEvents(eventsData);
+        setTodaysClasses(classesData);
       } catch (error) {
         console.error('Error loading dashboard data:', error);
       } finally {
@@ -157,55 +161,91 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Today's Schedule */}
+        {/* Today's Classes */}
         <Card className="lg:col-span-2 p-6">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-            <Clock size={24} className="text-primary" />
-            Today's Schedule
-          </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-semibold flex items-center gap-2">
+              <Table size={24} className="text-primary" />
+              Today's Classes
+            </h2>
+            <Link to="/timetable">
+              <Button variant="outline" size="sm">View Timetable</Button>
+            </Link>
+          </div>
           
-          {todayEvents.length === 0 ? (
+          {todaysClasses.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
-              <CalendarIcon size={48} className="mx-auto mb-3 opacity-50" />
-              <p>No events scheduled for today</p>
-              <Link to="/calendar">
+              <Table size={48} className="mx-auto mb-3 opacity-50" />
+              <p>No classes scheduled for today</p>
+              <Link to="/timetable">
                 <Button variant="outline" className="mt-4">
-                  Add Event
+                  Add Classes
                 </Button>
               </Link>
             </div>
           ) : (
             <div className="space-y-3">
-              {todayEvents.map((event) => {
-                const course = courses.find(c => c.id === event.courseId);
-                return (
+              {todaysClasses.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex items-center gap-4 p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                >
                   <div
-                    key={event.id}
-                    className="flex items-center gap-4 p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="text-center min-w-[60px]">
-                      <p className="text-sm font-medium">
-                        {format(new Date(event.startDate), 'HH:mm')}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {format(new Date(event.endDate), 'HH:mm')}
-                      </p>
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold">{event.title}</h3>
-                      {course && (
-                        <p className="text-sm text-muted-foreground">{course.code}</p>
-                      )}
-                      {event.location && (
-                        <p className="text-xs text-muted-foreground mt-1">📍 {event.location}</p>
-                      )}
-                    </div>
-                    <Badge className={getPriorityColor(event.priority)}>
-                      {event.priority}
-                    </Badge>
+                    className="w-2 h-12 rounded-full flex-shrink-0"
+                    style={{ backgroundColor: entry.color }}
+                  />
+                  <div className="text-center min-w-[60px]">
+                    <p className="text-sm font-medium">
+                      {entry.start_time.slice(0, 5)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {entry.end_time.slice(0, 5)}
+                    </p>
                   </div>
-                );
-              })}
+                  <div className="flex-1">
+                    <h3 className="font-semibold">{entry.title}</h3>
+                    {entry.venue && (
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <MapPin size={12} /> {entry.venue}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Today's Events */}
+          {todayEvents.length > 0 && (
+            <div className="mt-6 pt-6 border-t border-border">
+              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                <CalendarIcon size={20} className="text-accent" />
+                Other Events Today
+              </h3>
+              <div className="space-y-2">
+                {todayEvents.map((event) => {
+                  const course = courses.find(c => c.id === event.courseId);
+                  return (
+                    <div
+                      key={event.id}
+                      className="flex items-center gap-3 p-3 rounded-lg border border-border"
+                    >
+                      <div className="text-center min-w-[50px]">
+                        <p className="text-xs font-medium">
+                          {format(new Date(event.startDate), 'HH:mm')}
+                        </p>
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{event.title}</p>
+                        {course && <p className="text-xs text-muted-foreground">{course.code}</p>}
+                      </div>
+                      <Badge className={getPriorityColor(event.priority)} variant="outline">
+                        {event.priority}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </Card>
@@ -267,7 +307,13 @@ export default function Dashboard() {
       {/* Quick Actions */}
       <Card className="p-6">
         <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+          <Link to="/timetable" className="block">
+            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
+              <Table size={20} className="shrink-0" />
+              <span className="text-xs font-medium text-center leading-tight">Timetable</span>
+            </Button>
+          </Link>
           <Link to="/calendar" className="block">
             <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
               <CalendarIcon size={20} className="shrink-0" />
