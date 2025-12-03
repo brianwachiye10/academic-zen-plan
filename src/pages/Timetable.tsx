@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { format, addDays, startOfWeek, isToday } from 'date-fns';
-import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check } from 'lucide-react';
+import { format, addDays, startOfWeek, isToday, isSameDay } from 'date-fns';
+import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check, CalendarDays, BookOpen, GraduationCap } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -29,7 +29,8 @@ import { Course } from '@/types';
 import { cn } from '@/lib/utils';
 import { Checkbox } from '@/components/ui/checkbox';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TIME_SLOTS = Array.from({ length: 16 }, (_, i) => `${(6 + i).toString().padStart(2, '0')}:00`);
 const COLORS = [
   '#3B82F6', '#EF4444', '#10B981', '#F59E0B', '#8B5CF6',
@@ -237,26 +238,105 @@ export default function Timetable() {
     const endHour = parseInt(entry.end_time.split(':')[0]);
     const endMinute = parseInt(entry.end_time.split(':')[1]);
     
-    const top = ((startHour - 6) * 60 + startMinute) * (60 / 60);
-    const height = ((endHour - startHour) * 60 + (endMinute - startMinute)) * (60 / 60);
+    const rowHeight = 56; // matches the h-[56px] in the grid
+    const top = ((startHour - 6) * 60 + startMinute) * (rowHeight / 60);
+    const height = ((endHour - startHour) * 60 + (endMinute - startMinute)) * (rowHeight / 60);
     
     return {
       top: `${top}px`,
-      height: `${Math.max(height, 30)}px`,
+      height: `${Math.max(height, 28)}px`,
       backgroundColor: entry.color,
     };
   };
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(currentWeekStart, i));
+  
+  // Calculate stats
+  const todayClasses = entries.filter(e => e.day_of_week === new Date().getDay());
+  const totalWeeklyHours = entries.reduce((acc, entry) => {
+    const start = parseInt(entry.start_time.split(':')[0]) + parseInt(entry.start_time.split(':')[1]) / 60;
+    const end = parseInt(entry.end_time.split(':')[0]) + parseInt(entry.end_time.split(':')[1]) / 60;
+    return acc + (end - start);
+  }, 0);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Timetable</h1>
-          <p className="text-muted-foreground">Manage your weekly class schedule</p>
+    <div className="space-y-8 animate-fade-in">
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-8">
+        <div className="absolute inset-0 bg-grid-pattern opacity-5" />
+        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-primary/10 text-primary">
+                <CalendarDays className="h-6 w-6" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">Weekly Timetable</h1>
+                <p className="text-muted-foreground">Plan and manage your class schedule</p>
+              </div>
+            </div>
+          </div>
+          
+          {/* Quick Stats */}
+          <div className="flex gap-4">
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-background/80 backdrop-blur border border-border/50">
+              <div className="p-2 rounded-lg bg-primary/10">
+                <BookOpen className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{todayClasses.length}</p>
+                <p className="text-xs text-muted-foreground">Today</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-background/80 backdrop-blur border border-border/50">
+              <div className="p-2 rounded-lg bg-accent/10">
+                <Clock className="h-4 w-4 text-accent" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{totalWeeklyHours.toFixed(1)}h</p>
+                <p className="text-xs text-muted-foreground">Weekly</p>
+              </div>
+            </div>
+          </div>
         </div>
-        
+      </div>
+
+      {/* Actions Bar */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        {/* Week Navigation */}
+        <div className="flex items-center gap-2 p-1 rounded-xl bg-muted/50 border border-border/50">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-9 w-9 rounded-lg"
+            onClick={() => setCurrentWeekStart(addDays(currentWeekStart, -7))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <div className="px-4 py-2 min-w-[200px] text-center">
+            <p className="font-semibold">
+              {format(currentWeekStart, 'MMM d')} - {format(addDays(currentWeekStart, 6), 'MMM d')}
+            </p>
+            <p className="text-xs text-muted-foreground">{format(currentWeekStart, 'yyyy')}</p>
+          </div>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-9 w-9 rounded-lg"
+            onClick={() => setCurrentWeekStart(addDays(currentWeekStart, 7))}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="ml-2 h-9"
+            onClick={() => setCurrentWeekStart(startOfWeek(new Date()))}
+          >
+            Today
+          </Button>
+        </div>
+
         <div className="flex gap-2">
           {courses.length > 0 && (
             <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
@@ -527,132 +607,161 @@ export default function Timetable() {
         </div>
       </div>
 
-      {/* Week Navigation */}
-      <div className="flex items-center justify-between">
-        <Button variant="outline" size="icon" onClick={() => setCurrentWeekStart(addDays(currentWeekStart, -7))}>
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <span className="font-medium">
-          {format(currentWeekStart, 'MMM d')} - {format(addDays(currentWeekStart, 6), 'MMM d, yyyy')}
-        </span>
-        <Button variant="outline" size="icon" onClick={() => setCurrentWeekStart(addDays(currentWeekStart, 7))}>
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-
       {/* Timetable Grid */}
-      <Card className="overflow-hidden">
-        <div className="grid grid-cols-8 border-b border-border">
-          <div className="p-2 text-center text-sm font-medium text-muted-foreground border-r border-border">
-            Time
+      <Card className="overflow-hidden border-border/50 shadow-lg">
+        {/* Day Headers */}
+        <div className="grid grid-cols-8 bg-muted/30 border-b border-border">
+          <div className="p-3 text-center text-sm font-medium text-muted-foreground border-r border-border/50">
+            <Clock className="h-4 w-4 mx-auto" />
           </div>
           {weekDays.map((date, i) => (
             <div
               key={i}
               className={cn(
-                "p-2 text-center border-r border-border last:border-r-0",
+                "p-3 text-center border-r border-border/50 last:border-r-0 transition-colors",
                 isToday(date) && "bg-primary/10"
               )}
             >
-              <p className="text-sm font-medium">{DAYS[i]}</p>
               <p className={cn(
-                "text-xs",
-                isToday(date) ? "text-primary font-semibold" : "text-muted-foreground"
+                "text-xs font-medium uppercase tracking-wider",
+                isToday(date) ? "text-primary" : "text-muted-foreground"
+              )}>{DAYS[i]}</p>
+              <p className={cn(
+                "text-lg font-bold mt-1",
+                isToday(date) ? "text-primary" : "text-foreground"
               )}>
-                {format(date, 'MMM d')}
+                {format(date, 'd')}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-8 relative" style={{ minHeight: '960px' }}>
+        <div className="grid grid-cols-8 relative" style={{ minHeight: '900px' }}>
           {/* Time column */}
-          <div className="border-r border-border">
+          <div className="border-r border-border/50 bg-muted/10">
             {TIME_SLOTS.map((time, i) => (
-              <div key={time} className="h-[60px] border-b border-border px-2 py-1">
-                <span className="text-xs text-muted-foreground">{time}</span>
+              <div key={time} className="h-[56px] border-b border-border/30 px-2 flex items-start pt-1">
+                <span className="text-xs font-medium text-muted-foreground">{time}</span>
               </div>
             ))}
           </div>
 
           {/* Day columns */}
-          {DAYS.map((_, dayIndex) => (
-            <div key={dayIndex} className="relative border-r border-border last:border-r-0">
-              {TIME_SLOTS.map((_, i) => (
-                <div key={i} className="h-[60px] border-b border-border" />
-              ))}
-              
-              {/* Entries for this day */}
-              {TimetableService.getEntriesForDay(entries, dayIndex).map(entry => (
-                <div
-                  key={entry.id}
-                  className="absolute left-1 right-1 rounded-md p-2 text-white cursor-pointer overflow-hidden group"
-                  style={getEntryStyle(entry)}
-                  onClick={() => openEditDialog(entry)}
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold truncate">{entry.title}</p>
-                      <div className="flex items-center gap-1 text-xs opacity-90">
-                        <Clock className="h-3 w-3" />
-                        {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
-                      </div>
-                      {entry.venue && (
-                        <div className="flex items-center gap-1 text-xs opacity-90">
-                          <MapPin className="h-3 w-3" />
-                          {entry.venue}
+          {DAYS.map((_, dayIndex) => {
+            const dayDate = weekDays[dayIndex];
+            const isCurrentDay = isToday(dayDate);
+            
+            return (
+              <div 
+                key={dayIndex} 
+                className={cn(
+                  "relative border-r border-border/30 last:border-r-0",
+                  isCurrentDay && "bg-primary/[0.02]"
+                )}
+              >
+                {TIME_SLOTS.map((_, i) => (
+                  <div 
+                    key={i} 
+                    className={cn(
+                      "h-[56px] border-b border-border/30",
+                      i % 2 === 0 && "bg-muted/5"
+                    )} 
+                  />
+                ))}
+                
+                {/* Entries for this day */}
+                {TimetableService.getEntriesForDay(entries, dayIndex).map(entry => (
+                  <div
+                    key={entry.id}
+                    className="absolute left-1 right-1 rounded-lg p-2 text-white cursor-pointer overflow-hidden group shadow-md hover:shadow-lg transition-all hover:scale-[1.02] hover:z-10"
+                    style={{
+                      ...getEntryStyle(entry),
+                      boxShadow: `0 2px 8px ${entry.color}40`,
+                    }}
+                    onClick={() => openEditDialog(entry)}
+                  >
+                    <div className="flex items-start justify-between h-full">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-bold truncate drop-shadow-sm">{entry.title}</p>
+                        <div className="flex items-center gap-1 text-[10px] opacity-90 mt-0.5">
+                          <Clock className="h-2.5 w-2.5" />
+                          {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
                         </div>
-                      )}
+                        {entry.venue && (
+                          <div className="flex items-center gap-1 text-[10px] opacity-80 mt-0.5">
+                            <MapPin className="h-2.5 w-2.5" />
+                            <span className="truncate">{entry.venue}</span>
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(entry.id);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/20 rounded-md"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDelete(entry.id);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-white/20 rounded"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          ))}
+                ))}
+              </div>
+            );
+          })}
         </div>
       </Card>
 
       {/* Quick List View */}
       {entries.length > 0 && (
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-4">All Classes</h2>
+        <Card className="p-6 border-border/50">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-accent/10">
+                <GraduationCap className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold">All Classes</h2>
+                <p className="text-sm text-muted-foreground">{entries.length} classes scheduled</p>
+              </div>
+            </div>
+          </div>
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {entries.map(entry => (
               <div
                 key={entry.id}
-                className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors cursor-pointer"
+                className="group flex items-center gap-4 p-4 rounded-xl border border-border/50 bg-card hover:bg-muted/30 hover:border-border transition-all cursor-pointer hover:shadow-md"
                 onClick={() => openEditDialog(entry)}
               >
                 <div
-                  className="w-3 h-12 rounded-full flex-shrink-0"
+                  className="w-1.5 h-14 rounded-full flex-shrink-0"
                   style={{ backgroundColor: entry.color }}
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate">{entry.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {DAYS[entry.day_of_week]} • {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
-                  </p>
+                  <p className="font-semibold truncate">{entry.title}</p>
+                  <div className="flex items-center gap-2 mt-1">
+                    <Badge variant="secondary" className="text-xs font-normal">
+                      {DAYS_FULL[entry.day_of_week]}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {entry.start_time.slice(0, 5)} - {entry.end_time.slice(0, 5)}
+                    </span>
+                  </div>
                   {entry.venue && (
-                    <p className="text-xs text-muted-foreground">{entry.venue}</p>
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                      <MapPin className="h-3 w-3" />
+                      {entry.venue}
+                    </p>
                   )}
                 </div>
-                <div className="flex gap-1">
-                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg">
                     <Edit className="h-4 w-4" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-destructive"
+                    className="h-8 w-8 rounded-lg text-destructive hover:text-destructive"
                     onClick={(e) => {
                       e.stopPropagation();
                       handleDelete(entry.id);
@@ -669,16 +778,26 @@ export default function Timetable() {
 
       {/* Empty State */}
       {!loading && entries.length === 0 && (
-        <Card className="p-12 text-center">
-          <Clock className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-          <h3 className="text-lg font-semibold mb-2">No classes scheduled</h3>
-          <p className="text-muted-foreground mb-4">
-            Add your class schedule to keep track of your weekly timetable
+        <Card className="p-12 text-center border-dashed border-2 bg-muted/10">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center mx-auto mb-6">
+            <CalendarDays className="h-10 w-10 text-primary" />
+          </div>
+          <h3 className="text-xl font-bold mb-2">No classes scheduled yet</h3>
+          <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+            Start building your weekly timetable by adding your first class or importing from your courses.
           </p>
-          <Button onClick={() => setDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Your First Class
-          </Button>
+          <div className="flex gap-3 justify-center">
+            <Button onClick={() => setDialogOpen(true)} size="lg">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Class
+            </Button>
+            {courses.length > 0 && (
+              <Button variant="outline" size="lg" onClick={() => setImportDialogOpen(true)}>
+                <Download className="mr-2 h-4 w-4" />
+                Import from Courses
+              </Button>
+            )}
+          </div>
         </Card>
       )}
     </div>
