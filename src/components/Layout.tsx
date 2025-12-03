@@ -13,7 +13,8 @@ import {
   Brain,
   MapPin,
   Sparkles,
-  User
+  User,
+  Table
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,6 +26,7 @@ interface LayoutProps {
 
 const navItems = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
+  { icon: Table, label: 'Timetable', path: '/timetable' },
   { icon: Calendar, label: 'Calendar', path: '/calendar' },
   { icon: BookOpen, label: 'Courses', path: '/courses' },
   { icon: ClipboardList, label: 'Assignments', path: '/assignments' },

@@ -399,3 +399,20 @@ export interface InspirationPreferences {
   excludedThemes?: VerseTheme[];
   backgroundImagesEnabled: boolean;
 }
+
+// Timetable Types
+export interface TimetableEntry {
+  id: string;
+  user_id: string;
+  course_id?: string;
+  title: string;
+  day_of_week: number; // 0-6 (Sunday-Saturday)
+  start_time: string; // "09:00"
+  end_time: string; // "10:30"
+  venue?: string;
+  color: string;
+  is_recurring: boolean;
+  notes?: string;
+  created_at: Date;
+  updated_at: Date;
+}
