@@ -15,7 +15,8 @@ import {
   Sparkles,
   User,
   Table,
-  ChevronLeft
+  ChevronLeft,
+  MoreHorizontal
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -42,12 +43,12 @@ const navItems = [
   { icon: Settings, label: 'Settings', path: '/settings' },
 ];
 
-// Bottom nav items for mobile (most important)
+// Bottom nav items for mobile (most important - 4 items + more)
 const mobileNavItems = [
   { icon: LayoutDashboard, label: 'Home', path: '/' },
-  { icon: Table, label: 'Timetable', path: '/timetable' },
-  { icon: Calendar, label: 'Calendar', path: '/calendar' },
+  { icon: Table, label: 'Schedule', path: '/timetable' },
   { icon: Wallet, label: 'Budget', path: '/budget' },
+  { icon: ClipboardList, label: 'Tasks', path: '/assignments' },
 ];
 
 export function Layout({ children }: LayoutProps) {
@@ -72,7 +73,7 @@ export function Layout({ children }: LayoutProps) {
     >
       <div className="flex h-16 items-center justify-between px-4 border-b border-border">
         {sidebarOpen && (
-          <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+          <h1 className="text-xl font-bold gradient-text">
             AcademicHub
           </h1>
         )}
@@ -84,7 +85,7 @@ export function Layout({ children }: LayoutProps) {
         </button>
       </div>
 
-      <nav className="p-4 space-y-2 overflow-y-auto" style={{ maxHeight: 'calc(100vh - 180px)' }}>
+      <nav className="p-4 space-y-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: 'calc(100vh - 180px)' }}>
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -140,24 +141,24 @@ export function Layout({ children }: LayoutProps) {
 
   // Mobile Header
   const MobileHeader = () => (
-    <header className="fixed top-0 left-0 right-0 z-50 h-14 bg-card/95 backdrop-blur-md border-b border-border flex items-center justify-between px-4 md:hidden">
-      <h1 className="text-lg font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+    <header className="fixed top-0 left-0 right-0 z-50 h-14 glass-strong flex items-center justify-between px-4 md:hidden safe-area-top top-nav-safe">
+      <h1 className="text-lg font-bold gradient-text">
         AcademicHub
       </h1>
       
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-9 w-9">
-            <Menu size={20} />
+          <Button variant="ghost" size="icon" className="h-10 w-10 touch-target press-effect">
+            <Menu size={22} />
           </Button>
         </SheetTrigger>
-        <SheetContent side="right" className="w-72 p-0">
+        <SheetContent side="right" className="w-80 p-0 border-l border-border">
           <div className="flex flex-col h-full">
-            <div className="p-4 border-b border-border">
-              <h2 className="text-lg font-bold">Menu</h2>
+            <div className="p-5 border-b border-border bg-muted/30">
+              <h2 className="text-xl font-bold gradient-text">Menu</h2>
             </div>
             
-            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+            <nav className="flex-1 p-3 space-y-1 overflow-y-auto scrollbar-hide">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
@@ -167,14 +168,14 @@ export function Layout({ children }: LayoutProps) {
                     key={item.path}
                     to={item.path}
                     className={cn(
-                      "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                      "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all press-effect",
                       isActive
-                        ? "bg-primary text-primary-foreground"
-                        : "hover:bg-muted text-muted-foreground"
+                        ? "bg-primary text-primary-foreground shadow-lg"
+                        : "hover:bg-muted text-muted-foreground active:bg-muted/80"
                     )}
                   >
-                    <Icon size={20} />
-                    <span className="font-medium">{item.label}</span>
+                    <Icon size={22} />
+                    <span className="font-medium text-base">{item.label}</span>
                   </Link>
                 );
               })}
@@ -182,23 +183,23 @@ export function Layout({ children }: LayoutProps) {
 
             {/* User Profile in Mobile Menu */}
             {user && (
-              <div className="p-4 border-t border-border mt-auto">
+              <div className="p-4 border-t border-border mt-auto bg-muted/30">
                 <Link
                   to="/profile"
                   className={cn(
-                    "flex items-center gap-3 px-3 py-3 rounded-lg transition-all",
+                    "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all press-effect",
                     location.pathname === '/profile'
-                      ? "bg-primary text-primary-foreground"
-                      : "hover:bg-muted"
+                      ? "bg-primary text-primary-foreground shadow-lg"
+                      : "hover:bg-muted active:bg-muted/80"
                   )}
                 >
-                  <Avatar className="h-10 w-10">
-                    <AvatarFallback>
-                      <User size={18} />
+                  <Avatar className="h-11 w-11 border-2 border-primary/20">
+                    <AvatarFallback className="bg-primary/10 text-primary">
+                      <User size={20} />
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{user.email}</p>
+                    <p className="text-sm font-semibold truncate">{user.email}</p>
                     <p className="text-xs text-muted-foreground">View Profile</p>
                   </div>
                 </Link>
@@ -210,39 +211,50 @@ export function Layout({ children }: LayoutProps) {
     </header>
   );
 
-  // Mobile Bottom Navigation
+  // Mobile Bottom Navigation - Enhanced for better UX
   const MobileBottomNav = () => (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 h-16 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around md:hidden safe-area-bottom">
-      {mobileNavItems.map((item) => {
-        const Icon = item.icon;
-        const isActive = location.pathname === item.path;
+    <nav className="fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50 md:hidden bottom-nav-safe">
+      <div className="flex items-stretch justify-around h-16 px-1">
+        {mobileNavItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = location.pathname === item.path;
 
-        return (
-          <Link
-            key={item.path}
-            to={item.path}
-            className={cn(
-              "flex flex-col items-center justify-center gap-1 py-2 px-4 rounded-lg transition-colors min-w-[64px]",
-              isActive
-                ? "text-primary"
-                : "text-muted-foreground"
-            )}
-          >
-            <Icon size={20} className={cn(isActive && "text-primary")} />
-            <span className={cn(
-              "text-[10px] font-medium",
-              isActive && "text-primary"
-            )}>{item.label}</span>
-          </Link>
-        );
-      })}
-      <button
-        onClick={() => setMobileMenuOpen(true)}
-        className="flex flex-col items-center justify-center gap-1 py-2 px-4 rounded-lg text-muted-foreground min-w-[64px]"
-      >
-        <Menu size={20} />
-        <span className="text-[10px] font-medium">More</span>
-      </button>
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={cn(
+                "flex flex-col items-center justify-center gap-0.5 flex-1 py-2 rounded-lg mx-0.5 transition-all duration-200 press-effect touch-target",
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground active:text-foreground"
+              )}
+            >
+              <div className={cn(
+                "p-1.5 rounded-xl transition-all duration-200",
+                isActive && "bg-primary/10"
+              )}>
+                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+              </div>
+              <span className={cn(
+                "text-[10px] font-medium transition-all",
+                isActive && "text-primary font-semibold"
+              )}>{item.label}</span>
+            </Link>
+          );
+        })}
+        
+        {/* More button */}
+        <button
+          onClick={() => setMobileMenuOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 rounded-lg mx-0.5 text-muted-foreground transition-all duration-200 press-effect touch-target active:text-foreground"
+        >
+          <div className="p-1.5 rounded-xl">
+            <MoreHorizontal size={22} strokeWidth={2} />
+          </div>
+          <span className="text-[10px] font-medium">More</span>
+        </button>
+      </div>
     </nav>
   );
 
@@ -264,7 +276,7 @@ export function Layout({ children }: LayoutProps) {
           "pt-14 pb-20 md:pt-0 md:pb-0"
         )}
       >
-        <div className="p-4 md:p-8">
+        <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
           {children}
         </div>
       </main>

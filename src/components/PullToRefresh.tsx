@@ -28,8 +28,8 @@ export function PullToRefreshIndicator({
     >
       <div
         className={cn(
-          "flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 backdrop-blur-sm border border-primary/20",
-          isRefreshing && "animate-pulse"
+          "flex items-center justify-center w-11 h-11 rounded-full glass border shadow-lg",
+          isRefreshing && "animate-pulse-soft"
         )}
         style={{
           opacity: Math.min(progress * 2, 1),
@@ -38,7 +38,7 @@ export function PullToRefreshIndicator({
       >
         <RefreshCw
           className={cn(
-            "w-5 h-5 text-primary transition-transform",
+            "w-5 h-5 text-primary transition-transform duration-200",
             isRefreshing && "animate-spin"
           )}
           style={{
