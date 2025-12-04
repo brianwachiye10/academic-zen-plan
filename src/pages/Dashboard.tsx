@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { format, startOfWeek, addDays, isToday, isBefore, startOfDay, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
 import { Calendar as CalendarIcon, Clock, BookOpen, ClipboardCheck, TrendingUp, Wallet, Table, MapPin } from 'lucide-react';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { PullToRefreshIndicator } from '@/components/PullToRefresh';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,28 +22,38 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const today = new Date();
 
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [coursesData, assignmentsData, eventsData, classesData] = await Promise.all([
+        DataService.getCourses(),
+        DataService.getAssignments(),
+        DataService.getCalendarEvents(),
+        TimetableService.getTodaysClasses()
+      ]);
+      setCourses(coursesData);
+      setAssignments(assignmentsData);
+      setEvents(eventsData);
+      setTodaysClasses(classesData);
+    } catch (error) {
+      console.error('Error loading dashboard data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const [coursesData, assignmentsData, eventsData, classesData] = await Promise.all([
-          DataService.getCourses(),
-          DataService.getAssignments(),
-          DataService.getCalendarEvents(),
-          TimetableService.getTodaysClasses()
-        ]);
-        setCourses(coursesData);
-        setAssignments(assignmentsData);
-        setEvents(eventsData);
-        setTodaysClasses(classesData);
-      } catch (error) {
-        console.error('Error loading dashboard data:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
     loadData();
-  }, [user]);
+  }, [user, loadData]);
+
+  const {
+    isRefreshing,
+    pullDistance,
+    containerRef,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
+  } = usePullToRefresh({ onRefresh: loadData });
 
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);
@@ -108,9 +120,17 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in">
-      {/* Header */}
-      <div>
+    <div 
+      ref={containerRef}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className="relative h-full overflow-auto"
+    >
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
+      <div className="space-y-6 md:space-y-8 animate-fade-in" style={{ transform: `translateY(${pullDistance}px)` }}>
+        {/* Header */}
+        <div>
         <h1 className="text-2xl md:text-4xl font-bold mb-1 md:mb-2">Welcome back!</h1>
         <p className="text-muted-foreground text-sm md:text-lg">
           {format(today, 'EEEE, MMMM d, yyyy')}
@@ -403,6 +423,7 @@ export default function Dashboard() {
           )}
         </Card>
       )}
+      </div>
     </div>
   );
 }
