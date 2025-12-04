@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format, addDays, startOfWeek, isToday, isSameDay } from 'date-fns';
 import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check, CalendarDays, BookOpen, GraduationCap } from 'lucide-react';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { PullToRefreshIndicator } from '@/components/PullToRefresh';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -77,6 +79,19 @@ export default function Timetable() {
       setLoading(false);
     }
   };
+
+  const handleRefresh = useCallback(async () => {
+    await loadData();
+  }, []);
+
+  const {
+    isRefreshing,
+    pullDistance,
+    containerRef,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
+  } = usePullToRefresh({ onRefresh: handleRefresh });
 
   const resetForm = () => {
     setFormData({
@@ -261,10 +276,18 @@ export default function Timetable() {
   }, 0);
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in">
-      {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-4 md:p-8">
-        <div className="absolute inset-0 bg-grid-pattern opacity-5" />
+    <div 
+      ref={containerRef}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      className="relative h-full overflow-auto"
+    >
+      <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
+      <div className="space-y-6 md:space-y-8 animate-fade-in" style={{ transform: `translateY(${pullDistance}px)` }}>
+        {/* Hero Header */}
+        <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-4 md:p-8">
+          <div className="absolute inset-0 bg-grid-pattern opacity-5" />
         <div className="relative flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-6">
           <div className="space-y-1 md:space-y-2">
             <div className="flex items-center gap-2 md:gap-3">
@@ -807,6 +830,7 @@ export default function Timetable() {
           </div>
         </Card>
       )}
+      </div>
     </div>
   );
 }
