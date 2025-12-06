@@ -2,33 +2,50 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
     <title>AcademicHub - Your Personal Academic Manager</title>
     <meta name="description" content="Comprehensive academic management system for university students with intelligent calendar, course tracking, and productivity tools">
     <meta name="author" content="AcademicHub" />
     
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#7c3aed" />
+    <meta name="theme-color" content="#7c3aed" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="AcademicHub" />
+    <meta name="application-name" content="AcademicHub" />
+    <meta name="msapplication-TileColor" content="#7c3aed" />
+    <meta name="msapplication-tap-highlight" content="no" />
+    <meta name="format-detection" content="telephone=no" />
+    
+    <!-- Icons -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/pwa-512x512.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-
     
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-startup-image" href="/pwa-512x512.png" />
     
+    <!-- Preconnect to external resources -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://zlqpdxqettitsazphchc.supabase.co" />
+    
+    <!-- SEO & Social -->
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/hv6kWmUELGUoKhJuOV5uYaglJhB2/social-images/social-1760706379180-acdemic hub.jpeg">
-
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@lovable_dev" />
     <meta name="twitter:image" content="https://storage.googleapis.com/gpt-engineer-file-uploads/hv6kWmUELGUoKhJuOV5uYaglJhB2/social-images/social-1760706379180-acdemic hub.jpeg">
     <meta property="og:title" content="AcademicHub - Your Personal Academic Manager">
-  <meta name="twitter:title" content="AcademicHub - Your Personal Academic Manager">
-  <meta property="og:description" content="Comprehensive academic management system for university students with intelligent calendar, course tracking, and productivity tools">
-  <meta name="twitter:description" content="Comprehensive academic management system for university students with intelligent calendar, course tracking, and productivity tools">
-  <link rel="icon" type="image/x-icon" href="https://storage.googleapis.com/gpt-engineer-file-uploads/hv6kWmUELGUoKhJuOV5uYaglJhB2/uploads/1760706393127-acdemic hub.jpeg">
-</head>
+    <meta name="twitter:title" content="AcademicHub - Your Personal Academic Manager">
+    <meta property="og:description" content="Comprehensive academic management system for university students with intelligent calendar, course tracking, and productivity tools">
+    <meta name="twitter:description" content="Comprehensive academic management system for university students with intelligent calendar, course tracking, and productivity tools">
+    <link rel="icon" type="image/x-icon" href="https://storage.googleapis.com/gpt-engineer-file-uploads/hv6kWmUELGUoKhJuOV5uYaglJhB2/uploads/1760706393127-acdemic hub.jpeg">
+  </head>
 
   <body>
     <div id="root"></div>
