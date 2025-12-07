@@ -317,3 +317,36 @@ All colors MUST be HSL.
     padding-top: env(safe-area-inset-top);
   }
 }
+
+/* Native app specific styles */
+.native-app {
+  /* Prevent rubber-banding on native */
+  overscroll-behavior: none;
+  
+  /* Ensure full viewport usage */
+  min-height: 100vh;
+  min-height: -webkit-fill-available;
+}
+
+/* Capacitor/Native platform adjustments */
+@supports (padding: max(0px)) {
+  .native-app {
+    padding-top: max(0px, env(safe-area-inset-top));
+    padding-bottom: max(0px, env(safe-area-inset-bottom));
+    padding-left: max(0px, env(safe-area-inset-left));
+    padding-right: max(0px, env(safe-area-inset-right));
+  }
+}
+
+/* Disable text selection on native for UI elements */
+.native-app button,
+.native-app a,
+.native-app nav {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Smooth keyboard transitions */
+.native-app {
+  transition: padding-bottom 0.25s ease;
+}
