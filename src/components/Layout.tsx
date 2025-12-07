@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useNativeApp } from '@/hooks/useNativeApp';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -57,6 +58,7 @@ export function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const { isNative, isKeyboardVisible } = useNativeApp();
 
   // Close mobile menu on route change
   useEffect(() => {
@@ -213,7 +215,10 @@ export function Layout({ children }: LayoutProps) {
 
   // Mobile Bottom Navigation - Enhanced for better UX
   const MobileBottomNav = () => (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50 md:hidden bottom-nav-safe">
+    <nav className={cn(
+      "fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50 md:hidden bottom-nav-safe transition-transform duration-200",
+      isKeyboardVisible && "translate-y-full"
+    )}>
       <div className="flex items-stretch justify-around h-16 px-1">
         {mobileNavItems.map((item) => {
           const Icon = item.icon;
@@ -259,7 +264,10 @@ export function Layout({ children }: LayoutProps) {
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-background">
+    <div className={cn(
+      "flex min-h-screen w-full bg-background",
+      isNative && "native-app"
+    )}>
       {/* Desktop Sidebar */}
       <DesktopSidebar />
 
