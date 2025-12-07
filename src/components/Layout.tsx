@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useNativeApp } from '@/hooks/useNativeApp';
+import { InstallBanner } from '@/components/InstallBanner';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -268,6 +269,9 @@ export function Layout({ children }: LayoutProps) {
       "flex min-h-screen w-full bg-background",
       isNative && "native-app"
     )}>
+      {/* PWA Install Banner */}
+      <InstallBanner />
+
       {/* Desktop Sidebar */}
       <DesktopSidebar />
 
