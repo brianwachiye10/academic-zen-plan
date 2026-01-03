@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -7,15 +7,18 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { BookOpen, Mail, Lock, User, Building, GraduationCap } from 'lucide-react';
+import { useBiometricAuth } from '@/hooks/useBiometricAuth';
+import { BookOpen, Mail, Lock, User, Building, GraduationCap, Fingerprint, ScanFace } from 'lucide-react';
 
 const Auth = () => {
   const navigate = useNavigate();
   const { signIn, signUp, signInWithGoogle, resetPassword, user } = useAuth();
   const { toast } = useToast();
+  const biometric = useBiometricAuth();
   const [loading, setLoading] = useState(false);
   const [showResetPassword, setShowResetPassword] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
+  const [enableBiometric, setEnableBiometric] = useState(false);
 
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [signupData, setSignupData] = useState({
@@ -34,6 +37,48 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
+  // Handle biometric login
+  const handleBiometricLogin = useCallback(async () => {
+    if (!biometric.hasStoredCredentials) {
+      toast({
+        title: 'No saved credentials',
+        description: 'Please log in with email/password first to enable biometric login.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const credentials = await biometric.getStoredCredentials();
+      if (credentials) {
+        const { error } = await signIn(credentials.username, credentials.password);
+        if (error) {
+          toast({
+            title: 'Login failed',
+            description: 'Saved credentials are no longer valid. Please log in again.',
+            variant: 'destructive'
+          });
+          await biometric.deleteCredentials();
+        } else {
+          toast({
+            title: 'Welcome back!',
+            description: 'Successfully logged in with biometrics.'
+          });
+          navigate('/');
+        }
+      }
+    } catch (error) {
+      toast({
+        title: 'Authentication failed',
+        description: 'Biometric verification was cancelled or failed.',
+        variant: 'destructive'
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [biometric, signIn, navigate, toast]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -47,10 +92,19 @@ const Auth = () => {
         variant: 'destructive'
       });
     } else {
-      toast({
-        title: 'Welcome back!',
-        description: 'Successfully logged in.'
-      });
+      // If biometric is available and user wants to enable it, store credentials
+      if (biometric.isAvailable && enableBiometric) {
+        await biometric.storeCredentials(loginData.email, loginData.password);
+        toast({
+          title: 'Welcome back!',
+          description: 'Biometric login enabled for next time.'
+        });
+      } else {
+        toast({
+          title: 'Welcome back!',
+          description: 'Successfully logged in.'
+        });
+      }
       navigate('/');
     }
 
@@ -190,6 +244,36 @@ const Auth = () => {
             </TabsList>
             
             <TabsContent value="login">
+              {/* Biometric Login Button - Only show on native with stored credentials */}
+              {biometric.isNative && biometric.isAvailable && biometric.hasStoredCredentials && (
+                <div className="mt-4 mb-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-16 text-lg gap-3"
+                    onClick={handleBiometricLogin}
+                    disabled={loading}
+                  >
+                    {biometric.biometryType === 'face' ? (
+                      <ScanFace className="h-6 w-6" />
+                    ) : (
+                      <Fingerprint className="h-6 w-6" />
+                    )}
+                    {loading ? 'Authenticating...' : (
+                      biometric.biometryType === 'face' ? 'Sign in with Face ID' : 'Sign in with Fingerprint'
+                    )}
+                  </Button>
+                  <div className="relative my-4">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-background px-2 text-muted-foreground">Or use email</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <form onSubmit={handleLogin} className="space-y-4 mt-4">
                 <div className="space-y-2">
                   <Label htmlFor="login-email">Email</Label>
@@ -221,6 +305,28 @@ const Auth = () => {
                     />
                   </div>
                 </div>
+
+                {/* Enable biometric checkbox - Only show on native when available */}
+                {biometric.isNative && biometric.isAvailable && !biometric.hasStoredCredentials && (
+                  <div className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id="enable-biometric"
+                      checked={enableBiometric}
+                      onChange={(e) => setEnableBiometric(e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300"
+                    />
+                    <Label htmlFor="enable-biometric" className="text-sm font-normal cursor-pointer flex items-center gap-2">
+                      {biometric.biometryType === 'face' ? (
+                        <ScanFace className="h-4 w-4" />
+                      ) : (
+                        <Fingerprint className="h-4 w-4" />
+                      )}
+                      Enable {biometric.biometryType === 'face' ? 'Face ID' : 'Fingerprint'} for future logins
+                    </Label>
+                  </div>
+                )}
+
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Logging in...' : 'Log In'}
                 </Button>
