@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,17 +9,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { getLocations, saveLocations, getCheckIns, saveCheckIns } from '@/lib/storage';
+import { DataService } from '@/services/dataService';
+import { useAuth } from '@/contexts/AuthContext';
 import { Location, CheckIn } from '@/types';
 import { MapPin, Star, Plus, Navigation, Clock, Wifi, Zap, Printer, Users, Sun, Coffee, CheckCircle, TrendingUp, Calendar as CalendarIcon } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 
 export default function Locations() {
+  const { user } = useAuth();
   const [locations, setLocations] = useState<Location[]>([]);
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   const [activeTab, setActiveTab] = useState('all');
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
   const [activeCheckIn, setActiveCheckIn] = useState<CheckIn | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // New location form
   const [newLocation, setNewLocation] = useState<Partial<Location>>({
@@ -46,28 +49,42 @@ export default function Locations() {
     totalStudyHours: 0,
   });
 
+  const loadData = useCallback(async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      const [locationsData, checkInsData] = await Promise.all([
+        DataService.getLocations(),
+        DataService.getCheckIns()
+      ]);
+      
+      setLocations(locationsData);
+      setCheckIns(checkInsData);
+      
+      // Check if there's an active check-in
+      const active = checkInsData.find(c => !c.endTime);
+      setActiveCheckIn(active || null);
+    } catch (error) {
+      console.error('Error loading locations data:', error);
+      toast({ title: 'Error', description: 'Failed to load locations', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
-  const loadData = () => {
-    setLocations(getLocations());
-    const allCheckIns = getCheckIns();
-    setCheckIns(allCheckIns);
-    
-    // Check if there's an active check-in
-    const active = allCheckIns.find(c => !c.endTime);
-    setActiveCheckIn(active || null);
-  };
-
-  const addLocation = () => {
+  const addLocation = async () => {
     if (!newLocation.name || !newLocation.address) {
       toast({ title: 'Error', description: 'Please fill in name and address', variant: 'destructive' });
       return;
     }
 
     const location: Location = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       name: newLocation.name,
       nickname: newLocation.nickname,
       type: newLocation.type as any,
@@ -87,120 +104,146 @@ export default function Locations() {
       totalStudyHours: 0,
     };
 
-    const updated = [...locations, location];
-    setLocations(updated);
-    saveLocations(updated);
+    try {
+      await DataService.saveLocation(location);
+      setLocations(prev => [...prev, location]);
+      
+      setNewLocation({
+        name: '',
+        type: 'on_campus',
+        address: '',
+        amenities: {
+          wifi: true,
+          wifiQuality: 3,
+          powerOutlets: 'plentiful',
+          printing: false,
+          whiteboard: false,
+          seating: 'comfortable',
+          naturalLight: true,
+          foodAllowed: true,
+        },
+        capacity: 'solo',
+        noiseLevel: 'quiet',
+        bestFor: [],
+        personalNotes: '',
+        photos: [],
+        isFavorite: false,
+        checkInCount: 0,
+        totalStudyHours: 0,
+      });
+
+      toast({ title: 'Success', description: 'Location added successfully' });
+    } catch (error) {
+      console.error('Error saving location:', error);
+      toast({ title: 'Error', description: 'Failed to save location', variant: 'destructive' });
+    }
+  };
+
+  const toggleFavorite = async (locationId: string) => {
+    const location = locations.find(l => l.id === locationId);
+    if (!location) return;
     
-    setNewLocation({
-      name: '',
-      type: 'on_campus',
-      address: '',
-      amenities: {
-        wifi: true,
-        wifiQuality: 3,
-        powerOutlets: 'plentiful',
-        printing: false,
-        whiteboard: false,
-        seating: 'comfortable',
-        naturalLight: true,
-        foodAllowed: true,
-      },
-      capacity: 'solo',
-      noiseLevel: 'quiet',
-      bestFor: [],
-      personalNotes: '',
-      photos: [],
-      isFavorite: false,
-      checkInCount: 0,
-      totalStudyHours: 0,
-    });
-
-    toast({ title: 'Success', description: 'Location added successfully' });
+    const updatedLocation = { ...location, isFavorite: !location.isFavorite };
+    
+    try {
+      await DataService.saveLocation(updatedLocation);
+      setLocations(prev => prev.map(l => l.id === locationId ? updatedLocation : l));
+    } catch (error) {
+      console.error('Error updating location:', error);
+      toast({ title: 'Error', description: 'Failed to update favorite', variant: 'destructive' });
+    }
   };
 
-  const toggleFavorite = (locationId: string) => {
-    const updated = locations.map(l =>
-      l.id === locationId ? { ...l, isFavorite: !l.isFavorite } : l
-    );
-    setLocations(updated);
-    saveLocations(updated);
-  };
-
-  const checkInToLocation = (locationId: string) => {
+  const checkInToLocation = async (locationId: string) => {
     if (activeCheckIn) {
       toast({ title: 'Already checked in', description: 'Please check out first', variant: 'destructive' });
       return;
     }
 
     const checkIn: CheckIn = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       locationId,
       startTime: new Date(),
       notes: ''
     };
 
-    const updatedCheckIns = [...checkIns, checkIn];
-    setCheckIns(updatedCheckIns);
-    saveCheckIns(updatedCheckIns);
-    setActiveCheckIn(checkIn);
+    try {
+      await DataService.saveCheckIn(checkIn);
+      setCheckIns(prev => [...prev, checkIn]);
+      setActiveCheckIn(checkIn);
 
-    // Update location check-in count
-    const updated = locations.map(l =>
-      l.id === locationId ? { ...l, checkInCount: l.checkInCount + 1, lastVisited: new Date() } : l
-    );
-    setLocations(updated);
-    saveLocations(updated);
+      // Update location check-in count
+      const location = locations.find(l => l.id === locationId);
+      if (location) {
+        const updatedLocation = { 
+          ...location, 
+          checkInCount: location.checkInCount + 1, 
+          lastVisited: new Date() 
+        };
+        await DataService.saveLocation(updatedLocation);
+        setLocations(prev => prev.map(l => l.id === locationId ? updatedLocation : l));
+      }
 
-    toast({ title: 'Checked In', description: 'Study session started at this location' });
+      toast({ title: 'Checked In', description: 'Study session started at this location' });
+    } catch (error) {
+      console.error('Error checking in:', error);
+      toast({ title: 'Error', description: 'Failed to check in', variant: 'destructive' });
+    }
   };
 
-  const checkOutFromLocation = (productivityRating: number, sessionNotes: string) => {
+  const checkOutFromLocation = async (productivityRating: number, sessionNotes: string) => {
     if (!activeCheckIn) return;
 
     const endTime = new Date();
     const duration = Math.floor((endTime.getTime() - activeCheckIn.startTime.getTime()) / (1000 * 60)); // minutes
 
-    const updatedCheckIn = {
+    const updatedCheckIn: CheckIn = {
       ...activeCheckIn,
       endTime,
       notes: sessionNotes
     };
 
-    const updatedCheckIns = checkIns.map(c =>
-      c.id === activeCheckIn.id ? updatedCheckIn : c
-    );
-    setCheckIns(updatedCheckIns);
-    saveCheckIns(updatedCheckIns);
+    try {
+      await DataService.saveCheckIn(updatedCheckIn);
+      setCheckIns(prev => prev.map(c => c.id === activeCheckIn.id ? updatedCheckIn : c));
 
-    // Update location stats
-    const location = locations.find(l => l.id === activeCheckIn.locationId);
-    if (location) {
-      const newTotalHours = location.totalStudyHours + duration;
-      const newProductivityScore = location.productivityScore
-        ? (location.productivityScore + productivityRating) / 2
-        : productivityRating;
+      // Update location stats
+      const location = locations.find(l => l.id === activeCheckIn.locationId);
+      if (location) {
+        const newTotalHours = location.totalStudyHours + duration;
+        const newProductivityScore = location.productivityScore
+          ? (location.productivityScore + productivityRating) / 2
+          : productivityRating;
 
-      const updated = locations.map(l =>
-        l.id === activeCheckIn.locationId
-          ? { ...l, totalStudyHours: newTotalHours, productivityScore: newProductivityScore }
-          : l
-      );
-      setLocations(updated);
-      saveLocations(updated);
+        const updatedLocation = {
+          ...location,
+          totalStudyHours: newTotalHours,
+          productivityScore: newProductivityScore
+        };
+        await DataService.saveLocation(updatedLocation);
+        setLocations(prev => prev.map(l => l.id === activeCheckIn.locationId ? updatedLocation : l));
+      }
+
+      setActiveCheckIn(null);
+      toast({ 
+        title: 'Checked Out', 
+        description: `${duration} minutes logged. Great work!` 
+      });
+    } catch (error) {
+      console.error('Error checking out:', error);
+      toast({ title: 'Error', description: 'Failed to check out', variant: 'destructive' });
     }
-
-    setActiveCheckIn(null);
-    toast({ 
-      title: 'Checked Out', 
-      description: `${duration} minutes logged. Great work!` 
-    });
   };
 
-  const deleteLocation = (locationId: string) => {
-    const updated = locations.filter(l => l.id !== locationId);
-    setLocations(updated);
-    saveLocations(updated);
-    toast({ title: 'Deleted', description: 'Location removed' });
+  const handleDeleteLocation = async (locationId: string) => {
+    try {
+      await DataService.deleteLocation(locationId);
+      setLocations(prev => prev.filter(l => l.id !== locationId));
+      toast({ title: 'Deleted', description: 'Location removed' });
+    } catch (error) {
+      console.error('Error deleting location:', error);
+      toast({ title: 'Error', description: 'Failed to delete location', variant: 'destructive' });
+    }
   };
 
   const getLocationsByType = (type: string) => {
@@ -223,6 +266,14 @@ export default function Locations() {
 
   const filteredLocations = getLocationsByType(activeTab);
   const favoriteLocations = locations.filter(l => l.isFavorite).slice(0, 5);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -522,7 +573,7 @@ export default function Locations() {
                       <Button
                         size="sm"
                         variant="destructive"
-                        onClick={() => deleteLocation(location.id)}
+                        onClick={() => handleDeleteLocation(location.id)}
                       >
                         Delete
                       </Button>
