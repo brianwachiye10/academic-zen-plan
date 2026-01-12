@@ -187,23 +187,28 @@ const Auth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-primary/5 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="p-3 rounded-full bg-primary/10">
-              <BookOpen className="h-8 w-8 text-primary" />
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background decorations */}
+      <div className="absolute inset-0 hero-gradient" />
+      <div className="absolute top-0 right-0 w-[600px] h-[600px] rounded-full bg-primary/5 blur-3xl -translate-y-1/2 translate-x-1/2" />
+      <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-accent/5 blur-3xl translate-y-1/2 -translate-x-1/2" />
+      
+      <Card className="w-full max-w-md relative z-10 shadow-xl border-0 bg-card/80 backdrop-blur-xl">
+        <CardHeader className="text-center pb-2">
+          <div className="flex justify-center mb-6">
+            <div className="icon-container">
+              <BookOpen className="h-10 w-10 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl">Academic Hub</CardTitle>
-          <CardDescription>Manage your academic journey</CardDescription>
+          <CardTitle className="text-3xl font-bold gradient-text">Academic Hub</CardTitle>
+          <CardDescription className="text-base mt-2">Your complete academic companion</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-2">
           {showResetPassword ? (
             <div className="space-y-4">
-              <div className="text-center mb-4">
-                <h3 className="text-lg font-semibold">Reset Password</h3>
-                <p className="text-sm text-muted-foreground mt-1">
+              <div className="text-center mb-6">
+                <h3 className="text-xl font-semibold">Reset Password</h3>
+                <p className="text-sm text-muted-foreground mt-2">
                   Enter your email to receive a password reset link
                 </p>
               </div>
@@ -211,25 +216,25 @@ const Auth = () => {
                 <div className="space-y-2">
                   <Label htmlFor="reset-email">Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="reset-email"
                       type="email"
                       placeholder="you@example.com"
-                      className="pl-10"
+                      className="pl-10 h-12 bg-muted/50 border-0 focus:ring-2 focus:ring-primary/20"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       required
                     />
                   </div>
                 </div>
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full h-12 text-base font-semibold shadow-lg shadow-primary/25" disabled={loading}>
                   {loading ? 'Sending...' : 'Send Reset Link'}
                 </Button>
                 <Button
                   type="button"
                   variant="ghost"
-                  className="w-full"
+                  className="w-full h-11"
                   onClick={() => setShowResetPassword(false)}
                 >
                   Back to Login
@@ -238,9 +243,9 @@ const Auth = () => {
             </div>
           ) : (
             <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 h-12 bg-muted/50 p-1">
+              <TabsTrigger value="login" className="h-10 text-sm font-medium data-[state=active]:shadow-md">Login</TabsTrigger>
+              <TabsTrigger value="signup" className="h-10 text-sm font-medium data-[state=active]:shadow-md">Sign Up</TabsTrigger>
             </TabsList>
             
             <TabsContent value="login">
@@ -274,16 +279,16 @@ const Auth = () => {
                 </div>
               )}
 
-              <form onSubmit={handleLogin} className="space-y-4 mt-4">
+              <form onSubmit={handleLogin} className="space-y-5 mt-6">
                 <div className="space-y-2">
-                  <Label htmlFor="login-email">Email</Label>
+                  <Label htmlFor="login-email" className="text-sm font-medium">Email</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="login-email"
                       type="email"
                       placeholder="you@example.com"
-                      className="pl-10"
+                      className="pl-10 h-12 bg-muted/50 border-0 focus:ring-2 focus:ring-primary/20 transition-all"
                       value={loginData.email}
                       onChange={(e) => setLoginData({ ...loginData, email: e.target.value })}
                       required
@@ -291,14 +296,14 @@ const Auth = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="login-password">Password</Label>
+                  <Label htmlFor="login-password" className="text-sm font-medium">Password</Label>
                   <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       id="login-password"
                       type="password"
                       placeholder="••••••••"
-                      className="pl-10"
+                      className="pl-10 h-12 bg-muted/50 border-0 focus:ring-2 focus:ring-primary/20 transition-all"
                       value={loginData.password}
                       onChange={(e) => setLoginData({ ...loginData, password: e.target.value })}
                       required
@@ -308,53 +313,53 @@ const Auth = () => {
 
                 {/* Enable biometric checkbox - Only show on native when available */}
                 {biometric.isNative && biometric.isAvailable && !biometric.hasStoredCredentials && (
-                  <div className="flex items-center space-x-2">
+                  <div className="flex items-center space-x-2 p-3 rounded-lg bg-muted/30">
                     <input
                       type="checkbox"
                       id="enable-biometric"
                       checked={enableBiometric}
                       onChange={(e) => setEnableBiometric(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300"
+                      className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
                     />
                     <Label htmlFor="enable-biometric" className="text-sm font-normal cursor-pointer flex items-center gap-2">
                       {biometric.biometryType === 'face' ? (
-                        <ScanFace className="h-4 w-4" />
+                        <ScanFace className="h-4 w-4 text-primary" />
                       ) : (
-                        <Fingerprint className="h-4 w-4" />
+                        <Fingerprint className="h-4 w-4 text-primary" />
                       )}
                       Enable {biometric.biometryType === 'face' ? 'Face ID' : 'Fingerprint'} for future logins
                     </Label>
                   </div>
                 )}
 
-                <Button type="submit" className="w-full" disabled={loading}>
+                <Button type="submit" className="w-full h-12 text-base font-semibold shadow-lg shadow-primary/25" disabled={loading}>
                   {loading ? 'Logging in...' : 'Log In'}
                 </Button>
                 <div className="text-center">
                   <button
                     type="button"
                     onClick={() => setShowResetPassword(true)}
-                    className="text-sm text-primary hover:underline"
+                    className="text-sm text-primary hover:text-primary/80 font-medium transition-colors"
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="relative">
+                <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
+                    <span className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
+                    <span className="bg-card px-4 text-muted-foreground font-medium">Or continue with</span>
                   </div>
                 </div>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full"
+                  className="w-full h-12 text-sm font-medium border-2 hover:bg-muted/50 transition-all"
                   onClick={handleGoogleSignIn}
                   disabled={loading}
                 >
-                  <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                  <svg className="mr-3 h-5 w-5" viewBox="0 0 24 24">
                     <path
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                       fill="#4285F4"
@@ -372,7 +377,7 @@ const Auth = () => {
                       fill="#EA4335"
                     />
                   </svg>
-                  Google
+                  Continue with Google
                 </Button>
               </form>
             </TabsContent>

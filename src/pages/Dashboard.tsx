@@ -129,117 +129,140 @@ export default function Dashboard() {
     >
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
       <div className="space-y-6 md:space-y-8 animate-fade-in" style={{ transform: `translateY(${pullDistance}px)` }}>
-        {/* Header */}
-        <div>
-        <h1 className="text-2xl md:text-4xl font-bold mb-1 md:mb-2">Welcome back!</h1>
-        <p className="text-muted-foreground text-sm md:text-lg">
-          {format(today, 'EEEE, MMMM d, yyyy')}
-        </p>
-      </div>
-
-      {/* Quick Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Total Courses</p>
-              <p className="text-2xl md:text-3xl font-bold">{courses.length}</p>
-            </div>
-            <BookOpen className="text-primary h-6 w-6 md:h-8 md:w-8" />
+        {/* Header with gradient */}
+        <div className="relative overflow-hidden rounded-2xl p-6 md:p-8 hero-gradient">
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-primary/10 blur-3xl -translate-y-1/2 translate-x-1/2" />
+          <div className="relative z-10">
+            <h1 className="text-2xl md:text-4xl font-bold mb-2">Welcome back! 👋</h1>
+            <p className="text-muted-foreground text-sm md:text-lg">
+              {format(today, 'EEEE, MMMM d, yyyy')}
+            </p>
           </div>
-        </Card>
+        </div>
 
-        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Active Tasks</p>
-              <p className="text-2xl md:text-3xl font-bold">{upcomingAssignments.length}</p>
+        {/* Quick Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+          <div className="stat-card group">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm text-muted-foreground mb-1 font-medium">Total Courses</p>
+                <p className="text-3xl md:text-4xl font-bold tracking-tight">{courses.length}</p>
+              </div>
+              <div className="icon-container group-hover:scale-110 transition-transform">
+                <BookOpen className="text-primary h-6 w-6" />
+              </div>
             </div>
-            <ClipboardCheck className="text-accent h-6 w-6 md:h-8 md:w-8" />
           </div>
-        </Card>
 
-        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Today's Events</p>
-              <p className="text-2xl md:text-3xl font-bold">{todayEvents.length}</p>
+          <div className="stat-card group">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm text-muted-foreground mb-1 font-medium">Active Tasks</p>
+                <p className="text-3xl md:text-4xl font-bold tracking-tight">{upcomingAssignments.length}</p>
+              </div>
+              <div className="icon-container group-hover:scale-110 transition-transform">
+                <ClipboardCheck className="text-primary h-6 w-6" />
+              </div>
             </div>
-            <CalendarIcon className="text-success h-6 w-6 md:h-8 md:w-8" />
           </div>
-        </Card>
 
-        <Card className="p-4 md:p-6 hover:shadow-lg transition-shadow">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs md:text-sm text-muted-foreground mb-0.5 md:mb-1">Overdue</p>
-              <p className="text-2xl md:text-3xl font-bold text-destructive">{overdueCount}</p>
+          <div className="stat-card group">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm text-muted-foreground mb-1 font-medium">Today's Events</p>
+                <p className="text-3xl md:text-4xl font-bold tracking-tight">{todayEvents.length}</p>
+              </div>
+              <div className="icon-container group-hover:scale-110 transition-transform">
+                <CalendarIcon className="text-primary h-6 w-6" />
+              </div>
             </div>
-            <Clock className="text-destructive h-6 w-6 md:h-8 md:w-8" />
           </div>
-        </Card>
-      </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+          <div className="stat-card group">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs md:text-sm text-muted-foreground mb-1 font-medium">Overdue</p>
+                <p className={`text-3xl md:text-4xl font-bold tracking-tight ${overdueCount > 0 ? 'text-destructive' : ''}`}>{overdueCount}</p>
+              </div>
+              <div className="icon-container group-hover:scale-110 transition-transform" style={{ background: overdueCount > 0 ? 'hsl(var(--destructive) / 0.1)' : undefined }}>
+                <Clock className={`h-6 w-6 ${overdueCount > 0 ? 'text-destructive' : 'text-primary'}`} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-6">
         {/* Today's Classes */}
-        <Card className="lg:col-span-2 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-2xl font-semibold flex items-center gap-2">
-              <Table size={24} className="text-primary" />
-              Today's Classes
-            </h2>
-            <Link to="/timetable">
-              <Button variant="outline" size="sm">View Timetable</Button>
-            </Link>
-          </div>
-          
-          {todaysClasses.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Table size={48} className="mx-auto mb-3 opacity-50" />
-              <p>No classes scheduled for today</p>
+        <Card className="lg:col-span-2 p-0 overflow-hidden card-hover">
+          <div className="p-6 pb-4 border-b border-border/50 bg-muted/30">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold flex items-center gap-3">
+                <div className="icon-container-sm">
+                  <Table size={18} className="text-primary" />
+                </div>
+                Today's Classes
+              </h2>
               <Link to="/timetable">
-                <Button variant="outline" className="mt-4">
-                  Add Classes
+                <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80">
+                  View All →
                 </Button>
               </Link>
             </div>
-          ) : (
-            <div className="space-y-3">
-              {todaysClasses.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="flex items-center gap-4 p-4 rounded-lg border border-border hover:bg-muted/50 transition-colors"
-                >
-                  <div
-                    className="w-2 h-12 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: entry.color }}
-                  />
-                  <div className="text-center min-w-[60px]">
-                    <p className="text-sm font-medium">
-                      {entry.start_time.slice(0, 5)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {entry.end_time.slice(0, 5)}
-                    </p>
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-semibold">{entry.title}</h3>
-                    {entry.venue && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <MapPin size={12} /> {entry.venue}
-                      </p>
-                    )}
-                  </div>
+          </div>
+          
+          <div className="p-6 pt-4">
+            {todaysClasses.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <div className="icon-container mx-auto mb-4 opacity-50">
+                  <Table size={24} className="text-muted-foreground" />
                 </div>
-              ))}
-            </div>
-          )}
+                <p className="font-medium">No classes scheduled for today</p>
+                <p className="text-sm mt-1">Enjoy your free time!</p>
+                <Link to="/timetable">
+                  <Button variant="outline" className="mt-5">
+                    Add Classes
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {todaysClasses.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="flex items-center gap-4 p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
+                  >
+                    <div
+                      className="w-1.5 h-14 rounded-full flex-shrink-0"
+                      style={{ backgroundColor: entry.color }}
+                    />
+                    <div className="text-center min-w-[60px]">
+                      <p className="text-sm font-semibold">
+                        {entry.start_time.slice(0, 5)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {entry.end_time.slice(0, 5)}
+                      </p>
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="font-semibold">{entry.title}</h3>
+                      {entry.venue && (
+                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                          <MapPin size={12} /> {entry.venue}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
           {/* Today's Events */}
           {todayEvents.length > 0 && (
-            <div className="mt-6 pt-6 border-t border-border">
-              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                <CalendarIcon size={20} className="text-accent" />
+            <div className="mt-6 pt-6 border-t border-border/50">
+              <h3 className="text-base font-semibold mb-4 flex items-center gap-2">
+                <div className="icon-container-sm">
+                  <CalendarIcon size={14} className="text-accent" />
+                </div>
                 Other Events Today
               </h3>
               <div className="space-y-2">
@@ -248,10 +271,10 @@ export default function Dashboard() {
                   return (
                     <div
                       key={event.id}
-                      className="flex items-center gap-3 p-3 rounded-lg border border-border"
+                      className="flex items-center gap-3 p-3 rounded-lg bg-muted/30"
                     >
                       <div className="text-center min-w-[50px]">
-                        <p className="text-xs font-medium">
+                        <p className="text-xs font-semibold">
                           {format(new Date(event.startDate), 'HH:mm')}
                         </p>
                       </div>
@@ -268,159 +291,189 @@ export default function Dashboard() {
               </div>
             </div>
           )}
+          </div>
         </Card>
 
         {/* Upcoming Assignments */}
-        <Card className="p-6">
-          <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-            <TrendingUp size={24} className="text-accent" />
-            Upcoming
-          </h2>
+        <Card className="p-0 overflow-hidden card-hover">
+          <div className="p-6 pb-4 border-b border-border/50 bg-muted/30">
+            <h2 className="text-xl font-semibold flex items-center gap-3">
+              <div className="icon-container-sm">
+                <TrendingUp size={18} className="text-primary" />
+              </div>
+              Upcoming
+            </h2>
+          </div>
           
-          {upcomingAssignments.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <ClipboardCheck size={40} className="mx-auto mb-2 opacity-50" />
-              <p className="text-sm">No upcoming assignments</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {upcomingAssignments.map((assignment) => {
-                const course = courses.find(c => c.id === assignment.courseId);
-                const daysUntil = Math.ceil(
-                  (new Date(assignment.dueDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-                );
-                
-                return (
-                  <div
-                    key={assignment.id}
-                    className="p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
-                  >
-                    <div className="flex items-start justify-between mb-2">
-                      <h3 className="font-medium text-sm">{assignment.title}</h3>
-                      <Badge className={getStatusColor(assignment.status)} variant="outline">
-                        {assignment.status.replace('_', ' ')}
-                      </Badge>
+          <div className="p-6 pt-4">
+            {upcomingAssignments.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">
+                <div className="icon-container mx-auto mb-4 opacity-50">
+                  <ClipboardCheck size={24} className="text-muted-foreground" />
+                </div>
+                <p className="font-medium">No upcoming assignments</p>
+                <p className="text-sm mt-1">You're all caught up!</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {upcomingAssignments.map((assignment) => {
+                  const course = courses.find(c => c.id === assignment.courseId);
+                  const daysUntil = Math.ceil(
+                    (new Date(assignment.dueDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+                  );
+                  
+                  return (
+                    <div
+                      key={assignment.id}
+                      className="p-4 rounded-xl bg-muted/30 hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-start justify-between mb-2">
+                        <h3 className="font-semibold text-sm line-clamp-1">{assignment.title}</h3>
+                        <Badge className={getStatusColor(assignment.status)} variant="outline">
+                          {assignment.status.replace('_', ' ')}
+                        </Badge>
+                      </div>
+                      {course && (
+                        <p className="text-xs text-muted-foreground mb-2">{course.code}</p>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs text-muted-foreground">
+                          Due: {format(new Date(assignment.dueDate), 'MMM d, HH:mm')}
+                        </p>
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${daysUntil === 0 ? 'bg-warning/20 text-warning' : daysUntil <= 2 ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'}`}>
+                          {daysUntil === 0 ? 'Today' : `${daysUntil}d left`}
+                        </span>
+                      </div>
                     </div>
-                    {course && (
-                      <p className="text-xs text-muted-foreground mb-1">{course.code}</p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      Due: {format(new Date(assignment.dueDate), 'MMM d, HH:mm')} 
-                      <span className="ml-2 text-warning">
-                        ({daysUntil === 0 ? 'Today' : `${daysUntil}d`})
-                      </span>
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          
-          <Link to="/assignments">
-            <Button variant="outline" className="w-full mt-4">
-              View All Assignments
-            </Button>
-          </Link>
+                  );
+                })}
+              </div>
+            )}
+            
+            <Link to="/assignments">
+              <Button variant="outline" className="w-full mt-5 h-11">
+                View All Assignments
+              </Button>
+            </Link>
+          </div>
         </Card>
       </div>
 
       {/* Quick Actions */}
-      <Card className="p-6">
-        <h2 className="text-2xl font-semibold mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
-          <Link to="/timetable" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <Table size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">Timetable</span>
-            </Button>
-          </Link>
-          <Link to="/calendar" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <CalendarIcon size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">Add Event</span>
-            </Button>
-          </Link>
-          <Link to="/courses" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <BookOpen size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">New Course</span>
-            </Button>
-          </Link>
-          <Link to="/assignments" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <ClipboardCheck size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">Add Assignment</span>
-            </Button>
-          </Link>
-          <Link to="/study" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <Clock size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">Start Timer</span>
-            </Button>
-          </Link>
-          <Link to="/budget" className="block">
-            <Button variant="outline" className="w-full h-24 flex flex-col items-center justify-center gap-2 p-4">
-              <Wallet size={20} className="shrink-0" />
-              <span className="text-xs font-medium text-center leading-tight">Budget</span>
-            </Button>
-          </Link>
+      <Card className="p-0 overflow-hidden card-hover">
+        <div className="p-6 pb-4 border-b border-border/50 bg-muted/30">
+          <h2 className="text-xl font-semibold">Quick Actions</h2>
+        </div>
+        <div className="p-6 pt-5">
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3 md:gap-4">
+            <Link to="/timetable" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <Table size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Timetable</span>
+              </div>
+            </Link>
+            <Link to="/calendar" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <CalendarIcon size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Calendar</span>
+              </div>
+            </Link>
+            <Link to="/courses" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <BookOpen size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Courses</span>
+              </div>
+            </Link>
+            <Link to="/assignments" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <ClipboardCheck size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Tasks</span>
+              </div>
+            </Link>
+            <Link to="/study" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <Clock size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Timer</span>
+              </div>
+            </Link>
+            <Link to="/budget" className="block group">
+              <div className="flex flex-col items-center justify-center gap-3 p-4 rounded-xl bg-muted/30 hover:bg-primary/10 transition-all duration-300 h-24 group-hover:-translate-y-0.5">
+                <div className="icon-container-sm group-hover:scale-110 transition-transform">
+                  <Wallet size={18} className="text-primary" />
+                </div>
+                <span className="text-xs font-medium text-center">Budget</span>
+              </div>
+            </Link>
+          </div>
         </div>
       </Card>
 
       {/* Budget Summary */}
       {monthTransactions.length > 0 && (
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-2xl font-semibold flex items-center gap-2">
-              <Wallet size={24} className="text-primary" />
-              Budget This Month
-            </h2>
-            <Link to="/budget">
-              <Button variant="outline" size="sm">View Details</Button>
-            </Link>
+        <Card className="p-0 overflow-hidden card-hover">
+          <div className="p-6 pb-4 border-b border-border/50 bg-muted/30">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-semibold flex items-center gap-3">
+                <div className="icon-container-sm">
+                  <Wallet size={18} className="text-primary" />
+                </div>
+                Budget This Month
+              </h2>
+              <Link to="/budget">
+                <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80">
+                  View Details →
+                </Button>
+              </Link>
+            </div>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Income</p>
-              <p className="text-2xl font-bold text-success">KSh {totalIncome.toFixed(2)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Expenses</p>
-              <p className="text-2xl font-bold text-destructive">KSh {totalExpenses.toFixed(2)}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">Net Savings</p>
-              <p className={`text-2xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-                KSh {Math.abs(netSavings).toFixed(2)}
-              </p>
-            </div>
-          </div>
-
-          {currentBudget && (
-            <div className="mt-4 pt-4 border-t border-border">
-              <p className="text-sm text-muted-foreground mb-2">Budget Status</p>
-              <div className="flex items-center gap-2">
-                {Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0) > 0 ? (
-                  <>
-                    <div className="flex-1 bg-muted rounded-full h-3 overflow-hidden">
-                      <div
-                        className="h-full bg-primary transition-all"
-                        style={{ 
-                          width: `${Math.min((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100, 100)}%` 
-                        }}
-                      />
-                    </div>
-                    <span className="text-sm font-medium">
-                      {((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100).toFixed(1)}%
-                    </span>
-                  </>
-                ) : (
-                  <p className="text-sm text-muted-foreground">No budget set</p>
-                )}
+          <div className="p-6">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="p-4 rounded-xl bg-success/10">
+                <p className="text-xs text-muted-foreground mb-1 font-medium">Income</p>
+                <p className="text-xl font-bold text-success">KSh {totalIncome.toFixed(0)}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-destructive/10">
+                <p className="text-xs text-muted-foreground mb-1 font-medium">Expenses</p>
+                <p className="text-xl font-bold text-destructive">KSh {totalExpenses.toFixed(0)}</p>
+              </div>
+              <div className={`p-4 rounded-xl ${netSavings >= 0 ? 'bg-success/10' : 'bg-destructive/10'}`}>
+                <p className="text-xs text-muted-foreground mb-1 font-medium">Balance</p>
+                <p className={`text-xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
+                  KSh {Math.abs(netSavings).toFixed(0)}
+                </p>
               </div>
             </div>
-          )}
+
+            {currentBudget && Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0) > 0 && (
+              <div className="mt-5 pt-5 border-t border-border/50">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm font-medium">Budget Used</p>
+                  <span className="text-sm font-semibold text-primary">
+                    {((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100).toFixed(0)}%
+                  </span>
+                </div>
+                <div className="h-2.5 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all"
+                    style={{ 
+                      width: `${Math.min((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100, 100)}%` 
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
         </Card>
       )}
       </div>
