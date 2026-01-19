@@ -8,15 +8,18 @@ import {
   Timer, 
   Settings,
   Menu,
-  X,
   Wallet,
   Brain,
   MapPin,
   Sparkles,
   User,
-  Table,
+  CalendarDays,
   ChevronLeft,
-  MoreHorizontal
+  Grid3X3,
+  ChevronRight,
+  Home,
+  ListTodo,
+  LucideIcon
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,15 +28,23 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useNativeApp } from '@/hooks/useNativeApp';
+import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { InstallBanner } from '@/components/InstallBanner';
 
 interface LayoutProps {
   children: React.ReactNode;
 }
 
-const navItems = [
+interface NavItem {
+  icon: LucideIcon;
+  label: string;
+  path: string;
+  activeIcon?: LucideIcon;
+}
+
+const navItems: NavItem[] = [
   { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
-  { icon: Table, label: 'Timetable', path: '/timetable' },
+  { icon: CalendarDays, label: 'Timetable', path: '/timetable' },
   { icon: Calendar, label: 'Calendar', path: '/calendar' },
   { icon: BookOpen, label: 'Courses', path: '/courses' },
   { icon: ClipboardList, label: 'Assignments', path: '/assignments' },
@@ -46,25 +57,35 @@ const navItems = [
 ];
 
 // Bottom nav items for mobile (most important - 4 items + more)
-const mobileNavItems = [
-  { icon: LayoutDashboard, label: 'Home', path: '/' },
-  { icon: Table, label: 'Schedule', path: '/timetable' },
+const mobileNavItems: NavItem[] = [
+  { icon: Home, label: 'Home', path: '/' },
+  { icon: CalendarDays, label: 'Schedule', path: '/timetable' },
   { icon: Wallet, label: 'Budget', path: '/budget' },
-  { icon: ClipboardList, label: 'Tasks', path: '/assignments' },
+  { icon: ListTodo, label: 'Tasks', path: '/assignments' },
 ];
 
 export function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeNavItem, setActiveNavItem] = useState<string | null>(null);
   const location = useLocation();
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const { isNative, isKeyboardVisible } = useNativeApp();
+  const haptic = useHapticFeedback();
 
   // Close mobile menu on route change
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
+
+  // Handle nav item press with haptic feedback
+  const handleNavPress = (path: string) => {
+    setActiveNavItem(path);
+    haptic.trigger('light');
+    // Reset animation state after transition
+    setTimeout(() => setActiveNavItem(null), 200);
+  };
 
   // Desktop Sidebar
   const DesktopSidebar = () => (
@@ -151,18 +172,23 @@ export function Layout({ children }: LayoutProps) {
       
       <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-10 w-10 touch-target press-effect">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="h-10 w-10 touch-target nav-item-active"
+            onClick={() => haptic.trigger('light')}
+          >
             <Menu size={22} />
           </Button>
         </SheetTrigger>
-        <SheetContent side="right" className="w-80 p-0 border-l border-border">
+        <SheetContent side="right" className="w-80 p-0 border-l border-border mobile-menu-enter">
           <div className="flex flex-col h-full">
-            <div className="p-5 border-b border-border bg-muted/30">
+            <div className="p-5 border-b border-border bg-gradient-to-r from-primary/5 to-accent/5">
               <h2 className="text-xl font-bold gradient-text">Menu</h2>
             </div>
             
             <nav className="flex-1 p-3 space-y-1 overflow-y-auto scrollbar-hide">
-              {navItems.map((item) => {
+              {navItems.map((item, index) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.path;
 
@@ -170,15 +196,28 @@ export function Layout({ children }: LayoutProps) {
                   <Link
                     key={item.path}
                     to={item.path}
+                    onClick={() => handleNavPress(item.path)}
                     className={cn(
-                      "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all press-effect",
+                      "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all duration-200 nav-item-active menu-item-stagger",
                       isActive
-                        ? "bg-primary text-primary-foreground shadow-lg"
-                        : "hover:bg-muted text-muted-foreground active:bg-muted/80"
+                        ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                        : "hover:bg-muted text-muted-foreground active:bg-muted/80 active:scale-[0.98]"
                     )}
+                    style={{ 
+                      animationDelay: `${index * 30}ms`,
+                    }}
                   >
-                    <Icon size={22} />
-                    <span className="font-medium text-base">{item.label}</span>
+                    <div className={cn(
+                      "p-2 rounded-lg transition-all duration-200",
+                      isActive ? "bg-white/20" : "bg-muted/50"
+                    )}>
+                      <Icon size={20} />
+                    </div>
+                    <span className="font-medium text-base flex-1">{item.label}</span>
+                    <ChevronRight size={16} className={cn(
+                      "text-muted-foreground/50 transition-transform duration-200",
+                      isActive && "text-white/70"
+                    )} />
                   </Link>
                 );
               })}
@@ -186,18 +225,19 @@ export function Layout({ children }: LayoutProps) {
 
             {/* User Profile in Mobile Menu */}
             {user && (
-              <div className="p-4 border-t border-border mt-auto bg-muted/30">
+              <div className="p-4 border-t border-border mt-auto bg-gradient-to-r from-muted/50 to-muted/30">
                 <Link
                   to="/profile"
+                  onClick={() => handleNavPress('/profile')}
                   className={cn(
-                    "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all press-effect",
+                    "flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all duration-200 nav-item-active",
                     location.pathname === '/profile'
-                      ? "bg-primary text-primary-foreground shadow-lg"
-                      : "hover:bg-muted active:bg-muted/80"
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                      : "hover:bg-muted active:bg-muted/80 active:scale-[0.98]"
                   )}
                 >
-                  <Avatar className="h-11 w-11 border-2 border-primary/20">
-                    <AvatarFallback className="bg-primary/10 text-primary">
+                  <Avatar className="h-11 w-11 border-2 border-primary/20 ring-2 ring-primary/10 ring-offset-2 ring-offset-background">
+                    <AvatarFallback className="bg-gradient-to-br from-primary/20 to-accent/20 text-primary">
                       <User size={20} />
                     </AvatarFallback>
                   </Avatar>
@@ -205,6 +245,7 @@ export function Layout({ children }: LayoutProps) {
                     <p className="text-sm font-semibold truncate">{user.email}</p>
                     <p className="text-xs text-muted-foreground">View Profile</p>
                   </div>
+                  <ChevronRight size={16} className="text-muted-foreground/50" />
                 </Link>
               </div>
             )}
@@ -217,34 +258,49 @@ export function Layout({ children }: LayoutProps) {
   // Mobile Bottom Navigation - Enhanced for better UX
   const MobileBottomNav = () => (
     <nav className={cn(
-      "fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50 md:hidden bottom-nav-safe transition-transform duration-200",
-      isKeyboardVisible && "translate-y-full"
+      "fixed bottom-0 left-0 right-0 z-50 glass-strong border-t border-border/50 md:hidden bottom-nav-safe transition-all duration-300 ease-out",
+      isKeyboardVisible && "translate-y-full opacity-0"
     )}>
-      <div className="flex items-stretch justify-around h-16 px-1">
+      <div className="flex items-stretch justify-around h-16 px-2">
         {mobileNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
+          const isPressed = activeNavItem === item.path;
 
           return (
             <Link
               key={item.path}
               to={item.path}
+              onClick={() => handleNavPress(item.path)}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 flex-1 py-2 rounded-lg mx-0.5 transition-all duration-200 press-effect touch-target",
+                "flex flex-col items-center justify-center gap-1 flex-1 py-2 rounded-2xl mx-1 transition-all duration-200 touch-target nav-item-active",
                 isActive
                   ? "text-primary"
-                  : "text-muted-foreground active:text-foreground"
+                  : "text-muted-foreground active:text-foreground",
+                isPressed && "scale-90"
               )}
             >
               <div className={cn(
-                "p-1.5 rounded-xl transition-all duration-200",
-                isActive && "bg-primary/10"
+                "relative p-2 rounded-2xl transition-all duration-300 ease-out",
+                isActive && "bg-primary/15 shadow-sm"
               )}>
-                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
+                <Icon 
+                  size={24} 
+                  strokeWidth={isActive ? 2.5 : 1.8}
+                  className={cn(
+                    "transition-all duration-200",
+                    isActive && "drop-shadow-sm"
+                  )}
+                />
+                {/* Active indicator dot */}
+                <span className={cn(
+                  "absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary transition-all duration-300",
+                  isActive ? "opacity-100 scale-100" : "opacity-0 scale-0"
+                )} />
               </div>
               <span className={cn(
-                "text-[10px] font-medium transition-all",
-                isActive && "text-primary font-semibold"
+                "text-[11px] font-medium transition-all duration-200",
+                isActive ? "text-primary font-semibold" : "text-muted-foreground"
               )}>{item.label}</span>
             </Link>
           );
@@ -252,13 +308,19 @@ export function Layout({ children }: LayoutProps) {
         
         {/* More button */}
         <button
-          onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 flex-1 py-2 rounded-lg mx-0.5 text-muted-foreground transition-all duration-200 press-effect touch-target active:text-foreground"
+          onClick={() => {
+            haptic.trigger('light');
+            setMobileMenuOpen(true);
+          }}
+          className={cn(
+            "flex flex-col items-center justify-center gap-1 flex-1 py-2 rounded-2xl mx-1 text-muted-foreground transition-all duration-200 touch-target nav-item-active active:text-foreground",
+            activeNavItem === 'more' && "scale-90"
+          )}
         >
-          <div className="p-1.5 rounded-xl">
-            <MoreHorizontal size={22} strokeWidth={2} />
+          <div className="p-2 rounded-2xl">
+            <Grid3X3 size={24} strokeWidth={1.8} />
           </div>
-          <span className="text-[10px] font-medium">More</span>
+          <span className="text-[11px] font-medium">More</span>
         </button>
       </div>
     </nav>
