@@ -345,6 +345,88 @@ All colors MUST be HSL.
   }
 }
 
+@keyframes menu-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes nav-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes nav-indicator {
+  from {
+    transform: translateX(-50%) scale(0);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+/* Navigation item active state animation */
+.nav-item-active {
+  @apply transition-all duration-200 ease-out;
+}
+
+.nav-item-active:active {
+  animation: nav-pulse 0.15s ease-out;
+}
+
+/* Menu item staggered animation */
+.menu-item-stagger {
+  opacity: 0;
+  animation: menu-slide-in 0.3s ease-out forwards;
+}
+
+/* Mobile menu enter animation */
+.mobile-menu-enter {
+  animation: slide-in-from-right 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes slide-in-from-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0.8;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Bottom navigation spring animation */
+@keyframes bottom-nav-spring {
+  0% {
+    transform: translateY(100%);
+  }
+  60% {
+    transform: translateY(-5%);
+  }
+  80% {
+    transform: translateY(2%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.bottom-nav-animate {
+  animation: bottom-nav-spring 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
 /* Bottom navigation safe area for iOS */
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .bottom-nav-safe {
@@ -390,4 +472,11 @@ All colors MUST be HSL.
 /* Smooth keyboard transitions */
 .native-app {
   transition: padding-bottom 0.25s ease;
+}
+
+/* Enhanced touch feedback */
+@media (hover: none) and (pointer: coarse) {
+  .nav-item-active:active {
+    background: hsl(var(--muted) / 0.5);
+  }
 }
