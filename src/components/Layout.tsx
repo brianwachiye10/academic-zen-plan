@@ -19,7 +19,8 @@ import {
   ChevronRight,
   Home,
   ListTodo,
-  LucideIcon
+  LucideIcon,
+  Search
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,6 +31,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useNativeApp } from '@/hooks/useNativeApp';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { InstallBanner } from '@/components/InstallBanner';
+import { CommandPalette } from '@/components/CommandPalette';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -109,7 +111,30 @@ export function Layout({ children }: LayoutProps) {
         </button>
       </div>
 
-      <nav className="p-4 space-y-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: 'calc(100vh - 180px)' }}>
+      {/* Command Palette Trigger */}
+      {sidebarOpen && (
+        <div className="px-4 py-3">
+          <button
+            onClick={() => {
+              const event = new KeyboardEvent('keydown', {
+                key: 'k',
+                metaKey: true,
+                bubbles: true,
+              });
+              document.dispatchEvent(event);
+            }}
+            className="w-full flex items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
+          >
+            <Search className="h-4 w-4" />
+            <span className="flex-1 text-left">Search...</span>
+            <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          </button>
+        </div>
+      )}
+
+      <nav className="p-4 space-y-1 overflow-y-auto scrollbar-hide" style={{ maxHeight: 'calc(100vh - 240px)' }}>
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
@@ -169,8 +194,27 @@ export function Layout({ children }: LayoutProps) {
       <h1 className="text-lg font-bold gradient-text">
         AcademicHub
       </h1>
-      
-      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+
+      <div className="flex items-center gap-2">
+        {/* Search Button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-10 w-10 touch-target nav-item-active"
+          onClick={() => {
+            haptic.trigger('light');
+            const event = new KeyboardEvent('keydown', {
+              key: 'k',
+              metaKey: true,
+              bubbles: true,
+            });
+            document.dispatchEvent(event);
+          }}
+        >
+          <Search size={20} />
+        </Button>
+        
+        <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetTrigger asChild>
           <Button 
             variant="ghost" 
@@ -252,6 +296,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
         </SheetContent>
       </Sheet>
+      </div>
     </header>
   );
 
@@ -331,6 +376,9 @@ export function Layout({ children }: LayoutProps) {
       "flex min-h-screen w-full bg-background",
       isNative && "native-app"
     )}>
+      {/* Global Command Palette */}
+      <CommandPalette />
+
       {/* PWA Install Banner */}
       <InstallBanner />
 
