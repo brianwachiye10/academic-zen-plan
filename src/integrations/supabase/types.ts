@@ -545,6 +545,114 @@ export type Database = {
           },
         ]
       }
+      notification_history: {
+        Row: {
+          body: string
+          clicked: boolean
+          clicked_at: string | null
+          id: string
+          reference_id: string | null
+          sent_at: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          clicked?: boolean
+          clicked_at?: string | null
+          id?: string
+          reference_id?: string | null
+          sent_at?: string
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          clicked?: boolean
+          clicked_at?: string | null
+          id?: string
+          reference_id?: string | null
+          sent_at?: string
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notification_preferences: {
+        Row: {
+          assignment_hours_before: number
+          assignment_reminders: boolean
+          budget_alerts: boolean
+          budget_threshold_percent: number
+          class_minutes_before: number
+          class_reminders: boolean
+          created_at: string
+          daily_digest: boolean
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assignment_hours_before?: number
+          assignment_reminders?: boolean
+          budget_alerts?: boolean
+          budget_threshold_percent?: number
+          class_minutes_before?: number
+          class_reminders?: boolean
+          created_at?: string
+          daily_digest?: boolean
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assignment_hours_before?: number
+          assignment_reminders?: boolean
+          budget_alerts?: boolean
+          budget_threshold_percent?: number
+          class_minutes_before?: number
+          class_reminders?: boolean
+          created_at?: string
+          daily_digest?: boolean
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       recurring_expense_participants: {
         Row: {
           amount_owed: number
