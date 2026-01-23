@@ -32,6 +32,7 @@ import { useNativeApp } from '@/hooks/useNativeApp';
 import { useHapticFeedback } from '@/hooks/useHapticFeedback';
 import { InstallBanner } from '@/components/InstallBanner';
 import { CommandPalette } from '@/components/CommandPalette';
+import { MoodIndicator } from '@/components/mood/MoodIndicator';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -196,6 +197,9 @@ export function Layout({ children }: LayoutProps) {
       </h1>
 
       <div className="flex items-center gap-2">
+        {/* Mood Indicator */}
+        <MoodIndicator />
+
         {/* Search Button */}
         <Button
           variant="ghost"
