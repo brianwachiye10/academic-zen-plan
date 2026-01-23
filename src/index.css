@@ -67,6 +67,14 @@ All colors MUST be HSL.
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 252 91% 58%;
+
+    /* Mood-adaptive variables (defaults) */
+    --mood-primary-hue: 252;
+    --mood-accent-hue: 172;
+    --mood-saturation: 70%;
+    --mood-animation-speed: 1;
+    --mood-glow-intensity: 0.5;
+    --mood-transition: 1s;
   }
 
   .dark {
@@ -478,5 +486,99 @@ All colors MUST be HSL.
 @media (hover: none) and (pointer: coarse) {
   .nav-item-active:active {
     background: hsl(var(--muted) / 0.5);
+  }
+}
+
+/* Mood-adaptive styles */
+.mood-calm * {
+  transition-duration: calc(0.3s * 1.5) !important;
+}
+
+.mood-stressed * {
+  transition-duration: calc(0.3s * 2) !important;
+}
+
+.mood-energized * {
+  transition-duration: calc(0.3s * 0.8) !important;
+}
+
+/* Mood-specific ambient animations */
+@keyframes mood-pulse-calm {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.02);
+  }
+}
+
+@keyframes mood-pulse-stressed {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.3;
+    transform: scale(1.01);
+  }
+}
+
+@keyframes mood-pulse-energized {
+  0%, 100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.03);
+  }
+}
+
+.mood-calm .stat-card::before {
+  animation: mood-pulse-calm 4s ease-in-out infinite;
+}
+
+.mood-stressed .stat-card::before {
+  animation: mood-pulse-stressed 6s ease-in-out infinite;
+}
+
+.mood-energized .stat-card::before {
+  animation: mood-pulse-energized 2s ease-in-out infinite;
+}
+
+/* Mood breathing background effect */
+.mood-calm body,
+.mood-stressed body {
+  position: relative;
+}
+
+.mood-calm body::after,
+.mood-stressed body::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    hsl(var(--mood-primary-hue) var(--mood-saturation) 50% / calc(0.03 * var(--mood-glow-intensity))),
+    transparent 70%
+  );
+  animation: breathing-bg 8s ease-in-out infinite;
+}
+
+@keyframes breathing-bg {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
   }
 }

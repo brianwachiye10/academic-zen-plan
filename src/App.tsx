@@ -4,10 +4,12 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
+import { MoodProvider } from "./contexts/MoodContext";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PWAPrompts } from "./components/PWAPrompts";
 import { OfflineIndicator } from "./components/OfflineIndicator";
 import { AnimatedRoutes } from "./components/AnimatedRoutes";
+import { AmbientSoundPlayer } from "./components/mood/AmbientSoundPlayer";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,8 +42,11 @@ const App = () => {
           <OfflineIndicator />
           <BrowserRouter>
             <AuthProvider>
-              <AnimatedRoutes />
-              <PWAPrompts />
+              <MoodProvider>
+                <AmbientSoundPlayer />
+                <AnimatedRoutes />
+                <PWAPrompts />
+              </MoodProvider>
             </AuthProvider>
           </BrowserRouter>
         </TooltipProvider>
