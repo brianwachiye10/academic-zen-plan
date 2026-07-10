@@ -131,9 +131,10 @@ export const createDebt = async (debt: Omit<Debt, 'id' | 'user_id' | 'created_at
 
 // Update a debt
 export const updateDebt = async (id: string, updates: Partial<Debt>): Promise<Debt> => {
+  const { settlements: _s, ...rest } = updates as any;
   const { data, error } = await supabase
     .from('debts')
-    .update(updates)
+    .update(rest)
     .eq('id', id)
     .select()
     .single();

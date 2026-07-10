@@ -53,7 +53,7 @@ export default function StudyPlanner() {
   }, []);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (activeSession && !isPaused) {
       interval = setInterval(() => {
         setSessionTimer(prev => prev + 1);
