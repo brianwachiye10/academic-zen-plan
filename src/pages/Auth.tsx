@@ -151,13 +151,17 @@ const Auth = () => {
   const handleGoogleSignIn = async () => {
     setLoading(true);
     const { error } = await signInWithGoogle();
-    
+
     if (error) {
-      toast({
-        title: 'Google sign-in failed',
-        description: error.message,
-        variant: 'destructive'
-      });
+      const msg = (error as any)?.message || '';
+      const cancelled = /cancel/i.test(msg) || /closed/i.test(msg) || /popup/i.test(msg);
+      if (!cancelled) {
+        toast({
+          title: 'Google sign-in failed',
+          description: msg || 'Please try again.',
+          variant: 'destructive'
+        });
+      }
       setLoading(false);
     }
   };
