@@ -36,6 +36,14 @@ export const AnimatedRoutes = () => {
           }
         />
         <Route
+          path="/auth/verify"
+          element={
+            <PageTransition>
+              <AuthVerify />
+            </PageTransition>
+          }
+        />
+        <Route
           path="/install"
           element={
             <PageTransition>
