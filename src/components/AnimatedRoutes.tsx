@@ -14,6 +14,7 @@ import Locations from "@/pages/Locations";
 import Inspiration from "@/pages/Inspiration";
 import Settings from "@/pages/Settings";
 import Auth from "@/pages/Auth";
+import AuthVerify from "@/pages/AuthVerify";
 import Profile from "@/pages/Profile";
 import Install from "@/pages/Install";
 import NotFound from "@/pages/NotFound";
@@ -31,6 +32,14 @@ export const AnimatedRoutes = () => {
           element={
             <PageTransition>
               <Auth />
+            </PageTransition>
+          }
+        />
+        <Route
+          path="/auth/verify"
+          element={
+            <PageTransition>
+              <AuthVerify />
             </PageTransition>
           }
         />
