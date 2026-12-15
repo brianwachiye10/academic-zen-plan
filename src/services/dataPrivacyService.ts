@@ -1,12 +1,20 @@
 import { featureSupabase as supabase } from "@/integrations/supabase/featureClient";
 
 const USER_DATA_TABLES = [
+  // Child / participant tables first
+  "split_participants",
+  "recurring_expense_participants",
+  "debt_settlements",
+  "roommate_balances",
+  "settlements",
+  "expense_splits",
+
+  // Feature tables
   "assignments",
   "calendar_events",
   "check_ins",
   "courses",
   "debts",
-  "expense_splits",
   "financial_goals",
   "locations",
   "monthly_budgets",
@@ -17,7 +25,6 @@ const USER_DATA_TABLES = [
   "planned_study_sessions",
   "recurring_expenses",
   "roommates",
-  "settlements",
   "study_plans",
   "study_session_logs",
   "study_sessions",
@@ -29,6 +36,12 @@ const USER_DATA_TABLES = [
 ] as const;
 
 type UserDataTable = (typeof USER_DATA_TABLES)[number];
+type RelatedUserDataTable =
+  | "split_participants"
+  | "recurring_expense_participants"
+  | "debt_settlements";
+type UserDataView = "roommate_balances";
+type UserOwnedDataTable = Exclude<UserDataTable, RelatedUserDataTable | UserDataView>;
 
 type UserRowsReader = (userId: string) => Promise<unknown[]>;
 
@@ -36,10 +49,17 @@ function isMissingTableError(error: unknown): boolean {
   return typeof error === "object" &&
     error !== null &&
     "code" in error &&
-    error.code === "42P01";
+    ["42P01", "PGRST205"].includes(String(error.code));
 }
 
-const userRowsReaders: Record<UserDataTable, UserRowsReader> = {
+function isForeignKeyViolation(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23503";
+}
+
+const userRowsReaders: Record<UserOwnedDataTable, UserRowsReader> = {
   assignments: async (userId) => {
     const { data, error } = await supabase.from("assignments").select("*").eq("user_id", userId);
     if (error) throw error;
@@ -188,7 +208,7 @@ const userRowIdReaders: Record<
   },
 };
 
-const userRowsDeleters: Record<UserDataTable, (userId: string) => Promise<void>> = {
+const userRowsDeleters: Record<UserOwnedDataTable, (userId: string) => Promise<void>> = {
   assignments: async (userId) => {
     const { error } = await supabase.from("assignments").delete().eq("user_id", userId);
     if (error) throw error;
@@ -324,7 +344,7 @@ async function getAuthenticatedUser() {
   return data.user;
 }
 
-async function getUserRows(table: UserDataTable, userId: string) {
+async function getUserRows(table: UserOwnedDataTable, userId: string) {
   return userRowsReaders[table](userId);
 }
 
@@ -350,17 +370,27 @@ async function getUserRowIds(
 async function getUserRowIdsForClear(
   table: keyof typeof userRowIdReaders,
   userId: string,
+  failures: string[],
 ): Promise<string[]> {
   try {
     return await getUserRowIds(table, userId);
   } catch (error) {
-    if (!isMissingTableError(error)) throw error;
-    console.warn(`Skipping related-row lookup because ${table} does not exist.`);
+    const label = `${table} relationship lookup`;
+    if (isMissingTableError(error)) {
+      console.warn(`Skipping ${label} because the table does not exist.`);
+      return [];
+    }
+    if (isForeignKeyViolation(error)) {
+      console.warn(`Unable to resolve ${label} because of a foreign-key dependency:`, error);
+    } else {
+      console.error(`Unable to resolve ${label}:`, error);
+    }
+    failures.push(label);
     return [];
   }
 }
 
-async function deleteOwnedRows(table: UserDataTable, userId: string) {
+async function deleteOwnedRows(table: UserOwnedDataTable, userId: string) {
   return userRowsDeleters[table](userId);
 }
 
@@ -392,6 +422,10 @@ async function getRecurringExpenseParticipants(ids: string[]) {
     .in("recurring_expense_id", ids);
   if (error) throw error;
   return data;
+}
+
+async function clearRoommateBalances(): Promise<void> {
+  // This read-only view is cleared by deleting its underlying participant and debt rows.
 }
 
 function getLocalData() {
@@ -464,6 +498,17 @@ export async function downloadUserDataExport(): Promise<void> {
     safeExportRead("user_achievements", () => getUserRows("user_achievements", user.id)),
     safeExportRead("user_profiles", () => getUserRows("user_profiles", user.id)),
   ]);
+  const roommateBalances = await safeExportRead(
+    "roommate_balances",
+    async () => {
+      const { data, error } = await supabase
+        .from("roommate_balances")
+        .select("*")
+        .eq("user_id", user.id);
+      if (error) throw error;
+      return data;
+    },
+  );
 
   const [debtIds, expenseSplitIds, recurringExpenseIds] = await Promise.all([
     safeExportRead("debt settlement links", () => getUserRowIds("debts", user.id)),
@@ -508,6 +553,7 @@ export async function downloadUserDataExport(): Promise<void> {
     ["recurring_expenses", recurringExpenses],
     ["recurring_expense_participants", recurringExpenseParticipants],
     ["roommates", roommates],
+    ["roommate_balances", roommateBalances],
     ["settlements", settlements],
     ["study_plans", studyPlans],
     ["study_session_logs", studySessionLogs],
@@ -602,13 +648,13 @@ function clearLocalData() {
 
 export async function clearUserSavedData(): Promise<void> {
   const user = await getAuthenticatedUser();
+  const failures: string[] = [];
   const [debtIds, expenseSplitIds, recurringExpenseIds] = await Promise.all([
-    getUserRowIdsForClear("debts", user.id),
-    getUserRowIdsForClear("expense_splits", user.id),
-    getUserRowIdsForClear("recurring_expenses", user.id),
+    getUserRowIdsForClear("debts", user.id, failures),
+    getUserRowIdsForClear("expense_splits", user.id, failures),
+    getUserRowIdsForClear("recurring_expenses", user.id, failures),
   ]);
 
-  const failures: string[] = [];
   const runStep = async (label: string, operation: () => Promise<void>) => {
     try {
       await operation();
@@ -617,20 +663,28 @@ export async function clearUserSavedData(): Promise<void> {
         console.warn(`Skipping ${label} wipe because the table does not exist.`);
         return;
       }
-      console.error(`Failed to clear ${label}:`, error);
+      if (isForeignKeyViolation(error)) {
+        console.warn(`Continuing after a foreign-key edge case while clearing ${label}:`, error);
+      } else {
+        console.error(`Failed to clear ${label}:`, error);
+      }
       failures.push(label);
     }
   };
 
-  await runStep("debt settlements", () => deleteDebtSettlements(debtIds));
-  await runStep("split participants", () =>
+  await runStep("split_participants", () =>
     deleteSplitParticipants(expenseSplitIds),
   );
-  await runStep("recurring expense participants", () =>
+  await runStep("recurring_expense_participants", () =>
     deleteRecurringExpenseParticipants(recurringExpenseIds),
   );
+  await runStep("debt_settlements", () => deleteDebtSettlements(debtIds));
+  await runStep("roommate_balances", clearRoommateBalances);
 
-  const deleteOrder: Array<[UserDataTable, (userId: string) => Promise<void>]> = [
+  // This read-only view clears automatically as its source rows are deleted.
+  const deleteOrder: Array<[UserOwnedDataTable, (userId: string) => Promise<void>]> = [
+    ["settlements", (userId) => deleteOwnedRows("settlements", userId)],
+    ["expense_splits", (userId) => deleteOwnedRows("expense_splits", userId)],
     ["check_ins", (userId) => deleteOwnedRows("check_ins", userId)],
     ["study_session_logs", (userId) => deleteOwnedRows("study_session_logs", userId)],
     ["assignments", (userId) => deleteOwnedRows("assignments", userId)],
@@ -641,12 +695,10 @@ export async function clearUserSavedData(): Promise<void> {
     ["timetable_entries", (userId) => deleteOwnedRows("timetable_entries", userId)],
     ["topics", (userId) => deleteOwnedRows("topics", userId)],
     ["debts", (userId) => deleteOwnedRows("debts", userId)],
-    ["expense_splits", (userId) => deleteOwnedRows("expense_splits", userId)],
     ["recurring_expenses", (userId) => deleteOwnedRows("recurring_expenses", userId)],
     ["locations", (userId) => deleteOwnedRows("locations", userId)],
     ["courses", (userId) => deleteOwnedRows("courses", userId)],
     ["roommates", (userId) => deleteOwnedRows("roommates", userId)],
-    ["settlements", (userId) => deleteOwnedRows("settlements", userId)],
     ["transactions", (userId) => deleteOwnedRows("transactions", userId)],
     ["monthly_budgets", (userId) => deleteOwnedRows("monthly_budgets", userId)],
     ["financial_goals", (userId) => deleteOwnedRows("financial_goals", userId)],

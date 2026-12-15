@@ -29,7 +29,7 @@ export function usePullToRefresh({
     if (disabled || isRefreshing) return;
     
     const container = containerRef.current;
-    if (!container || container.scrollTop > 0 || window.scrollY > 0) return;
+    if (!container || container.scrollTop > 0) return;
     
     startY.current = e.touches[0].clientY;
   }, [disabled, isRefreshing]);
@@ -38,7 +38,7 @@ export function usePullToRefresh({
     if (disabled || isRefreshing || startY.current === 0) return;
     
     const container = containerRef.current;
-    if (!container || container.scrollTop > 0 || window.scrollY > 0) {
+    if (!container || container.scrollTop > 0) {
       startY.current = 0;
       setPullDistance(0);
       return;

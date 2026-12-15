@@ -52,6 +52,26 @@ const isQuietHoursSchemaUnavailable = (error: unknown) => {
   return ['42703', '42P01', 'PGRST204', 'PGRST205'].includes(String(error.code));
 };
 
+async function saveQuietHoursPreferences(preferences: QuietHoursPreferences): Promise<void> {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError) throw authError;
+  if (!user) throw new Error('You must be signed in to save notification settings.');
+
+  const { error } = await featureSupabase
+    .from('notification_preferences')
+    .upsert({
+      user_id: user.id,
+      ...preferences,
+      quiet_hours_timezone:
+        preferences.quiet_hours_timezone ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone ||
+        null,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id' });
+
+  if (error) throw error;
+}
+
 export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -165,6 +185,19 @@ export default function Settings() {
 
     try {
       await updateUserProfile(formData);
+      try {
+        await saveQuietHoursPreferences(quietHours);
+      } catch (quietHoursError) {
+        if (isQuietHoursSchemaUnavailable(quietHoursError)) {
+          console.warn('Quiet Hours preferences cannot be saved until the database migration is applied:', quietHoursError);
+          toast({
+            title: 'Quiet hours preferences will be enabled once the database migration finishes applying.',
+            description: 'Your profile settings were saved.',
+          });
+          return;
+        }
+        throw quietHoursError;
+      }
       toast({ title: "Settings saved successfully!" });
     } catch (error) {
       console.error('Error saving settings:', error);
@@ -174,6 +207,38 @@ export default function Settings() {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleQuietHoursToggle = async (enabled: boolean) => {
+    const previousPreferences = quietHours;
+    const nextPreferences = { ...quietHours, quiet_hours_enabled: enabled };
+    setQuietHours(nextPreferences);
+    setQuietHoursSaving(true);
+
+    try {
+      await saveQuietHoursPreferences(nextPreferences);
+      toast({
+        title: `Quiet Hours ${enabled ? 'enabled' : 'disabled'}`,
+        description: 'Your preference has been saved.',
+      });
+    } catch (error) {
+      if (isQuietHoursSchemaUnavailable(error)) {
+        console.warn('Quiet Hours preferences cannot be saved until the database migration is applied:', error);
+        toast({
+          title: 'Quiet hours preferences will be enabled once the database migration finishes applying.',
+        });
+      } else {
+        setQuietHours(previousPreferences);
+        console.error('Error saving Quiet Hours preference:', error);
+        toast({
+          title: 'Unable to save Quiet Hours settings',
+          description: error instanceof Error ? error.message : 'Please try again.',
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setQuietHoursSaving(false);
     }
   };
 
@@ -264,47 +329,6 @@ export default function Settings() {
     }
   };
 
-  const handleSaveQuietHours = async () => {
-    setQuietHoursSaving(true);
-    try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError) throw authError;
-      if (!user) throw new Error('You must be signed in to save notification settings.');
-
-      const { error } = await featureSupabase
-        .from('notification_preferences')
-        .upsert({
-          user_id: user.id,
-          ...quietHours,
-          quiet_hours_timezone:
-            quietHours.quiet_hours_timezone ||
-            Intl.DateTimeFormat().resolvedOptions().timeZone ||
-            null,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id' });
-
-        if (error) {
-          if (isQuietHoursSchemaUnavailable(error)) {
-            toast({
-              title: 'Quiet hours preferences will be enabled once the database migration finishes applying.',
-            });
-            return;
-          }
-          throw error;
-        }
-      toast({ title: 'Quiet Hours settings saved' });
-    } catch (error) {
-      console.error('Error saving quiet hours:', error);
-      toast({
-        title: 'Unable to save Quiet Hours settings',
-        description: error instanceof Error ? error.message : 'Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setQuietHoursSaving(false);
-    }
-  };
-
   if (loading) {
     return (
       <Layout>
@@ -330,7 +354,7 @@ export default function Settings() {
           </div>
 
           {/* Profile Picture */}
-          <Card className="p-6">
+          <Card className="glass-strong p-6">
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="relative">
                 <Avatar className="h-24 w-24">
@@ -486,21 +510,7 @@ export default function Settings() {
               </div>
             </Card>
 
-            <div className="flex justify-end">
-              <Button type="submit" size="lg" disabled={saving}>
-                {saving ? (
-                  <>
-                    <Loader2 className="animate-spin mr-2" size={18} />
-                    Saving...
-                  </>
-                ) : (
-                  'Save Settings'
-                )}
-              </Button>
-            </div>
-          </form>
-
-          <Card className="p-6">
+          <Card className="glass-strong p-6">
             <div className="mb-5">
               <h3 className="text-lg font-semibold">Notifications</h3>
               <p className="mt-1 text-sm text-muted-foreground">
@@ -521,13 +531,8 @@ export default function Settings() {
                 <Switch
                   id="quiet-hours-enabled"
                   checked={quietHours.quiet_hours_enabled}
-                  onCheckedChange={(enabled) =>
-                    setQuietHours((current) => ({
-                      ...current,
-                      quiet_hours_enabled: enabled,
-                    }))
-                  }
-                  disabled={quietHoursLoading || quietHoursSaving}
+                  onCheckedChange={(enabled) => void handleQuietHoursToggle(enabled)}
+                  disabled={quietHoursLoading || quietHoursSaving || saving}
                   aria-label="Enable Quiet Hours"
                 />
               </div>
@@ -545,7 +550,7 @@ export default function Settings() {
                         quiet_hours_start: event.target.value,
                       }))
                     }
-                    disabled={quietHoursLoading || quietHoursSaving}
+                    disabled={quietHoursLoading || quietHoursSaving || saving}
                     className="min-h-11 touch-manipulation"
                   />
                 </div>
@@ -561,28 +566,29 @@ export default function Settings() {
                         quiet_hours_end: event.target.value,
                       }))
                     }
-                    disabled={quietHoursLoading || quietHoursSaving}
+                    disabled={quietHoursLoading || quietHoursSaving || saving}
                     className="min-h-11 touch-manipulation"
                   />
                 </div>
               </div>
-
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void handleSaveQuietHours()}
-                  disabled={quietHoursLoading || quietHoursSaving}
-                  className="min-h-11 w-full touch-manipulation sm:w-auto"
-                >
-                  {quietHoursSaving && <Loader2 className="animate-spin" size={18} />}
-                  {quietHoursSaving ? 'Saving...' : 'Save Quiet Hours'}
-                </Button>
-              </div>
             </div>
           </Card>
 
-          <Card className="border-destructive/30 p-6">
+          <div className="flex justify-end">
+            <Button type="submit" size="lg" disabled={saving || quietHoursLoading}>
+              {saving ? (
+                <>
+                  <Loader2 className="animate-spin mr-2" size={18} />
+                  Saving...
+                </>
+              ) : (
+                'Save Settings'
+              )}
+            </Button>
+          </div>
+          </form>
+
+          <Card className="glass-strong border-destructive/30 p-6">
             <div className="mb-5">
               <h3 className="text-lg font-semibold">Data &amp; Privacy</h3>
               <p className="mt-1 text-sm text-muted-foreground">

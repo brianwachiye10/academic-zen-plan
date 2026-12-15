@@ -1017,7 +1017,7 @@ export default function StudyPlanner() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="glass-strong">
             <CardHeader>
               <CardTitle>Planned Study Sessions</CardTitle>
               <CardDescription>
@@ -1053,18 +1053,19 @@ export default function StudyPlanner() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1.5fr_1fr_0.7fr_auto]">
-                <div className="space-y-2">
-                  <Label htmlFor="planned-session-title">Session</Label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+                  <Label htmlFor="planned-session-title">Session Title</Label>
                   <Input
                     id="planned-session-title"
+                    placeholder="e.g. Calculus Problem Set"
                     value={manualSession.title}
                     onChange={(event) => setManualSession({ ...manualSession, title: event.target.value })}
-                    placeholder="e.g. Review lecture notes"
                     disabled={savingManualSession}
+                    className="min-h-11 touch-manipulation"
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:col-span-1 lg:col-span-3">
                   <Label htmlFor="planned-session-course">Course</Label>
                   <Select
                     value={manualSession.courseId || 'none'}
@@ -1074,20 +1075,20 @@ export default function StudyPlanner() {
                     })}
                     disabled={savingManualSession}
                   >
-                    <SelectTrigger id="planned-session-course">
+                    <SelectTrigger id="planned-session-course" className="min-h-11 touch-manipulation">
                       <SelectValue placeholder="No course" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">No course</SelectItem>
                       {courses.map((course) => (
                         <SelectItem key={course.id} value={course.id}>
-                          {course.code} - {course.name}
+                          {course.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5 sm:col-span-1 lg:col-span-3">
                   <Label htmlFor="planned-session-time">Start Time</Label>
                   <Input
                     id="planned-session-time"
@@ -1096,11 +1097,11 @@ export default function StudyPlanner() {
                     value={manualSession.startTime}
                     onChange={(event) => setManualSession({ ...manualSession, startTime: event.target.value })}
                     disabled={savingManualSession}
-                    className="min-h-11 touch-manipulation"
+                    className="min-h-11 touch-manipulation text-sm"
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="planned-session-duration">Minutes</Label>
+                <div className="space-y-1.5 sm:col-span-1 lg:col-span-2">
+                  <Label htmlFor="planned-session-duration">Duration (min)</Label>
                   <Input
                     id="planned-session-duration"
                     type="number"
@@ -1116,13 +1117,12 @@ export default function StudyPlanner() {
                     className="min-h-11 touch-manipulation"
                   />
                 </div>
-                <div className="flex items-end">
+                <div className="flex items-end sm:col-span-2 lg:col-span-12">
                   <Button
                     type="button"
-                    variant="outline"
                     onClick={() => void addManualSession()}
-                      disabled={savingManualSession || loadingData || scheduling || rescheduling}
-                    className="min-h-11 w-full touch-manipulation md:w-auto"
+                    disabled={savingManualSession || loadingData || scheduling || rescheduling}
+                    className="min-h-11 w-full touch-manipulation sm:w-auto"
                   >
                     {savingManualSession ? (
                       <RefreshCw className="h-4 w-4 mr-2 animate-spin" />

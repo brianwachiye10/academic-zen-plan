@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -23,21 +23,21 @@ const Install = React.lazy(() => import("@/pages/Install"));
 const NotFound = React.lazy(() => import("@/pages/NotFound"));
 const Timetable = React.lazy(() => import("@/pages/Timetable"));
 
-const RouteLoadingSpinner = () => (
-  <div className="glass-card flex min-h-[60vh] items-center justify-center">
+const PageLoader = () => (
+  <div className="flex h-48 w-full items-center justify-center">
     <div
       role="status"
       aria-label="Loading page"
-      className="h-10 w-10 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
+      className="h-8 w-8 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
     />
   </div>
 );
 
 const AnimatedPage = ({ children }: { children: ReactNode }) => (
   <PageTransition>
-    <React.Suspense fallback={<RouteLoadingSpinner />}>
+    <Suspense fallback={<PageLoader />}>
       {children}
-    </React.Suspense>
+    </Suspense>
   </PageTransition>
 );
 
