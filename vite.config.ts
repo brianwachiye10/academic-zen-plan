@@ -163,6 +163,45 @@ export default defineConfig(({ mode }) => ({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes("/node_modules/")) return;
+
+          if (id.includes("/node_modules/react/") ||
+              id.includes("/node_modules/react-dom/") ||
+              id.includes("/node_modules/scheduler/")) {
+            return "react-vendor";
+          }
+          if (id.includes("/node_modules/@remix-run/router/") ||
+              id.includes("/node_modules/react-router/") ||
+              id.includes("/node_modules/react-router-dom/")) {
+            return "router-vendor";
+          }
+          if (id.includes("/node_modules/@supabase/")) return "supabase-vendor";
+          if (id.includes("/node_modules/framer-motion/") ||
+              id.includes("/node_modules/motion-dom/") ||
+              id.includes("/node_modules/motion-utils/")) {
+            return "motion-vendor";
+          }
+          if (id.includes("/node_modules/jspdf-autotable/")) return "pdf-table";
+          if (id.includes("/node_modules/jspdf/")) return "pdf-core";
+          if (id.includes("/node_modules/pako/") ||
+              id.includes("/node_modules/fflate/")) {
+            return "pdf-compression";
+          }
+          if (id.includes("/node_modules/canvg/")) return "pdf-canvas";
+          if (id.includes("/node_modules/recharts/") ||
+              id.includes("/node_modules/victory-vendor/") ||
+              id.includes("/node_modules/decimal.js-light/") ||
+              id.includes("/node_modules/d3-")) {
+            return "charts-vendor";
+          }
+        },
+      },
+    },
+  },
   define: {
     'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL || 'https://zlqpdxqettitsazphchc.supabase.co'),
     'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(process.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpscXBkeHFldHRpdHNhenBoY2hjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE5OTY2ODIsImV4cCI6MjA3NzU3MjY4Mn0.dCjtXdcvb0RGspenqNg_mTHNf2s3PQMuCGbdaLnLhmQ'),

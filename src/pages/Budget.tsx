@@ -85,6 +85,20 @@ const INCOME_CATEGORIES = [
   'Allowance', 'Part-time Job', 'Scholarship', 'Family Support', 'Freelance', 'Other'
 ];
 
+async function runPdfExport(exportFile: () => Promise<void>, label: string) {
+  try {
+    await exportFile();
+    toast({ title: `${label} exported to PDF` });
+  } catch (error) {
+    console.error(`Unable to export ${label} as PDF:`, error);
+    toast({
+      title: `Unable to export ${label}`,
+      description: 'Please try again.',
+      variant: 'destructive',
+    });
+  }
+}
+
 export default function Budget() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
@@ -800,10 +814,10 @@ export default function Budget() {
                     <FileText size={16} className="mr-2" />
                     Export as CSV
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    exportTransactionsToPDF(filteredTransactions, `transactions-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-                    toast({ title: "Transactions exported to PDF" });
-                  }}>
+                  <DropdownMenuItem onClick={() => void runPdfExport(
+                    () => exportTransactionsToPDF(filteredTransactions, `transactions-${format(new Date(), 'yyyy-MM-dd')}.pdf`),
+                    'Transactions',
+                  )}>
                     <FileText size={16} className="mr-2" />
                     Export as PDF
                   </DropdownMenuItem>
@@ -1364,10 +1378,10 @@ export default function Budget() {
                     <FileText size={16} className="mr-2" />
                     Export Splits as CSV
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    exportExpenseSplitsToPDF(expenseSplits, `expense-splits-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-                    toast({ title: "Expense splits exported to PDF" });
-                  }}>
+                  <DropdownMenuItem onClick={() => void runPdfExport(
+                    () => exportExpenseSplitsToPDF(expenseSplits, `expense-splits-${format(new Date(), 'yyyy-MM-dd')}.pdf`),
+                    'Expense splits',
+                  )}>
                     <FileText size={16} className="mr-2" />
                     Export Splits as PDF
                   </DropdownMenuItem>
@@ -1378,17 +1392,17 @@ export default function Budget() {
                     <FileText size={16} className="mr-2" />
                     Export Payments as CSV
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    exportSettlementsToPDF(settlements, `settlements-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-                    toast({ title: "Settlements exported to PDF" });
-                  }}>
+                  <DropdownMenuItem onClick={() => void runPdfExport(
+                    () => exportSettlementsToPDF(settlements, `settlements-${format(new Date(), 'yyyy-MM-dd')}.pdf`),
+                    'Settlements',
+                  )}>
                     <FileText size={16} className="mr-2" />
                     Export Payments as PDF
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => {
-                    exportFullReportToPDF(transactions, expenseSplits, settlements, `financial-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-                    toast({ title: "Full report exported to PDF" });
-                  }}>
+                  <DropdownMenuItem onClick={() => void runPdfExport(
+                    () => exportFullReportToPDF(transactions, expenseSplits, settlements, `financial-report-${format(new Date(), 'yyyy-MM-dd')}.pdf`),
+                    'Financial report',
+                  )}>
                     <FileText size={16} className="mr-2" />
                     Full Financial Report
                   </DropdownMenuItem>

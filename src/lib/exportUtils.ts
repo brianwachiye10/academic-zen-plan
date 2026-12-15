@@ -1,6 +1,4 @@
 import { format } from 'date-fns';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { Transaction, ExpenseSplit, Settlement } from '@/types';
 
 // CSV Export Functions
@@ -76,8 +74,16 @@ function downloadCSV(headers: string[], rows: string[][], fileName: string) {
 }
 
 // PDF Export Functions
-export function exportTransactionsToPDF(transactions: Transaction[], fileName: string = 'transactions.pdf') {
-  const doc = new jsPDF();
+async function createPdfDocument() {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+  return { doc: new jsPDF(), autoTable };
+}
+
+export async function exportTransactionsToPDF(transactions: Transaction[], fileName: string = 'transactions.pdf') {
+  const { doc, autoTable } = await createPdfDocument();
   
   // Title
   doc.setFontSize(18);
@@ -132,8 +138,8 @@ export function exportTransactionsToPDF(transactions: Transaction[], fileName: s
   doc.save(fileName);
 }
 
-export function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName: string = 'expense-splits.pdf') {
-  const doc = new jsPDF();
+export async function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName: string = 'expense-splits.pdf') {
+  const { doc, autoTable } = await createPdfDocument();
   
   // Title
   doc.setFontSize(18);
@@ -153,7 +159,7 @@ export function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName: strin
   doc.text(`Total Outstanding: KES ${totalOwed.toFixed(2)}`, 14, 42);
 
   // Table
-  const tableData: any[] = [];
+  const tableData: string[][] = [];
   splits.forEach(split => {
     split.participants.forEach((p, index) => {
       tableData.push([
@@ -189,8 +195,8 @@ export function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName: strin
   doc.save(fileName);
 }
 
-export function exportSettlementsToPDF(settlements: Settlement[], fileName: string = 'settlements.pdf') {
-  const doc = new jsPDF();
+export async function exportSettlementsToPDF(settlements: Settlement[], fileName: string = 'settlements.pdf') {
+  const { doc, autoTable } = await createPdfDocument();
   
   // Title
   doc.setFontSize(18);
@@ -235,13 +241,13 @@ export function exportSettlementsToPDF(settlements: Settlement[], fileName: stri
 }
 
 // Export summary report with all data
-export function exportFullReportToPDF(
+export async function exportFullReportToPDF(
   transactions: Transaction[],
   splits: ExpenseSplit[],
   settlements: Settlement[],
   fileName: string = 'financial-report.pdf'
 ) {
-  const doc = new jsPDF();
+  const { doc, autoTable } = await createPdfDocument();
   
   // Title page
   doc.setFontSize(22);
