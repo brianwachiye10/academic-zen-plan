@@ -3,32 +3,61 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Layout } from '@/components/Layout';
-import { Camera, Loader2, User, GraduationCap, Phone, BookOpen } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useQueryClient } from '@tanstack/react-query';
+import { Camera, Download, Loader2, User, GraduationCap, BookOpen, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { getUserProfile, updateUserProfile, uploadAvatar, UserProfile } from '@/services/profileService';
+import { clearUserSavedData, downloadUserDataExport } from '@/services/dataPrivacyService';
+import type { QuietHoursPreferences } from '@/services/notificationService';
 import { supabase } from '@/integrations/supabase/client';
+
+const emptyProfileForm: Partial<UserProfile> = {
+  full_name: '',
+  student_id: '',
+  institution: '',
+  year_of_study: '',
+  phone: '',
+  bio: '',
+  avatar_url: '',
+  default_study_duration: 25,
+  preferences: {},
+};
 
 export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const [formData, setFormData] = useState<Partial<UserProfile>>({
-    full_name: '',
-    student_id: '',
-    institution: '',
-    year_of_study: '',
-    phone: '',
-    bio: '',
-    avatar_url: '',
-    default_study_duration: 25,
-    preferences: {}
+  const [exporting, setExporting] = useState(false);
+  const [clearingData, setClearingData] = useState(false);
+  const [clearDialogOpen, setClearDialogOpen] = useState(false);
+  const [quietHours, setQuietHours] = useState<QuietHoursPreferences>({
+    quiet_hours_enabled: false,
+    quiet_hours_start: '22:00',
+    quiet_hours_end: '07:00',
+    quiet_hours_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
   });
+  const [quietHoursLoading, setQuietHoursLoading] = useState(true);
+  const [quietHoursSaving, setQuietHoursSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const queryClient = useQueryClient();
+
+  const [formData, setFormData] = useState<Partial<UserProfile>>(emptyProfileForm);
 
   useEffect(() => {
     loadProfile();
@@ -48,6 +77,43 @@ export default function Settings() {
     return () => {
       supabase.removeChannel(channel);
     };
+  }, []);
+
+  useEffect(() => {
+    const loadQuietHours = async () => {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!user) throw new Error('You must be signed in to load notification settings.');
+
+        const { data, error } = await supabase
+          .from('notification_preferences')
+          .select('quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (data) {
+          setQuietHours({
+            quiet_hours_enabled: data.quiet_hours_enabled,
+            quiet_hours_start: data.quiet_hours_start,
+            quiet_hours_end: data.quiet_hours_end,
+            quiet_hours_timezone: data.quiet_hours_timezone,
+          });
+        }
+      } catch (error) {
+        console.error('Error loading quiet hours:', error);
+        toast({
+          title: 'Unable to load Quiet Hours settings',
+          description: error instanceof Error ? error.message : 'Please try again.',
+          variant: 'destructive',
+        });
+      } finally {
+        setQuietHoursLoading(false);
+      }
+    };
+
+    void loadQuietHours();
   }, []);
 
   const loadProfile = async () => {
@@ -134,6 +200,85 @@ export default function Settings() {
       });
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleExportMyData = async () => {
+    setExporting(true);
+    try {
+      await downloadUserDataExport();
+      toast({
+        title: "Your data export is ready",
+        description: "The JSON file has been downloaded.",
+      });
+    } catch (error) {
+      console.error('Error exporting user data:', error);
+      toast({
+        title: "Unable to export your data",
+        description: "Please try again. Your saved data has not been changed.",
+        variant: "destructive",
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleClearSavedData = async () => {
+    setClearingData(true);
+    try {
+      await clearUserSavedData();
+      setFormData(emptyProfileForm);
+      setClearDialogOpen(false);
+      toast({
+        title: "Saved data cleared",
+        description: "Your account is still active. You can start fresh anytime.",
+      });
+    } catch (error) {
+      console.error('Error clearing saved data:', error);
+      toast({
+        title: "Unable to clear all saved data",
+        description: error instanceof Error
+          ? error.message
+          : "Please try again. Your account remains active.",
+        variant: "destructive",
+      });
+    } finally {
+      await queryClient.invalidateQueries();
+      queryClient.clear();
+      setClearingData(false);
+    }
+  };
+
+  const handleSaveQuietHours = async () => {
+    setQuietHoursSaving(true);
+    try {
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error('You must be signed in to save notification settings.');
+
+      const { error } = await supabase
+        .from('notification_preferences')
+        .upsert({
+          user_id: user.id,
+          ...quietHours,
+          quiet_hours_timezone:
+            quietHours.quiet_hours_timezone ||
+            Intl.DateTimeFormat().resolvedOptions().timeZone ||
+            null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'user_id' });
+
+      if (error) throw error;
+      toast({ title: 'Quiet Hours settings saved' });
+    } catch (error) {
+      console.error('Error saving quiet hours:', error);
+      toast({
+        title: 'Unable to save Quiet Hours settings',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setQuietHoursSaving(false);
     }
   };
 
@@ -331,6 +476,176 @@ export default function Settings() {
               </Button>
             </div>
           </form>
+
+          <Card className="p-6">
+            <div className="mb-5">
+              <h3 className="text-lg font-semibold">Notifications</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Choose when reminder notifications should be silenced.
+              </p>
+            </div>
+
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <Label htmlFor="quiet-hours-enabled" className="font-medium">
+                    Quiet Hours
+                  </Label>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    During quiet hours, reminder alerts and sound notifications are silenced.
+                  </p>
+                </div>
+                <Switch
+                  id="quiet-hours-enabled"
+                  checked={quietHours.quiet_hours_enabled}
+                  onCheckedChange={(enabled) =>
+                    setQuietHours((current) => ({
+                      ...current,
+                      quiet_hours_enabled: enabled,
+                    }))
+                  }
+                  disabled={quietHoursLoading || quietHoursSaving}
+                  aria-label="Enable Quiet Hours"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="quiet-hours-start">Start Time</Label>
+                  <Input
+                    id="quiet-hours-start"
+                    type="time"
+                    value={quietHours.quiet_hours_start}
+                    onChange={(event) =>
+                      setQuietHours((current) => ({
+                        ...current,
+                        quiet_hours_start: event.target.value,
+                      }))
+                    }
+                    disabled={quietHoursLoading || quietHoursSaving}
+                    className="min-h-11 touch-manipulation"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quiet-hours-end">End Time</Label>
+                  <Input
+                    id="quiet-hours-end"
+                    type="time"
+                    value={quietHours.quiet_hours_end}
+                    onChange={(event) =>
+                      setQuietHours((current) => ({
+                        ...current,
+                        quiet_hours_end: event.target.value,
+                      }))
+                    }
+                    disabled={quietHoursLoading || quietHoursSaving}
+                    className="min-h-11 touch-manipulation"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handleSaveQuietHours()}
+                  disabled={quietHoursLoading || quietHoursSaving}
+                  className="min-h-11 w-full touch-manipulation sm:w-auto"
+                >
+                  {quietHoursSaving && <Loader2 className="animate-spin" size={18} />}
+                  {quietHoursSaving ? 'Saving...' : 'Save Quiet Hours'}
+                </Button>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="border-destructive/30 p-6">
+            <div className="mb-5">
+              <h3 className="text-lg font-semibold">Data &amp; Privacy</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Export a copy of your saved information or permanently clear your app data.
+                Your AcademicHub account stays active.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h4 className="font-medium">Export My Data</h4>
+                <p className="text-sm text-muted-foreground">
+                  Download your saved information as a JSON file.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="min-h-11 w-full touch-manipulation sm:w-auto"
+                onClick={handleExportMyData}
+                disabled={exporting || clearingData}
+              >
+                {exporting ? (
+                  <Loader2 className="animate-spin" size={18} />
+                ) : (
+                  <Download size={18} />
+                )}
+                {exporting ? "Exporting..." : "Export My Data"}
+              </Button>
+            </div>
+
+            <div className="my-5 border-t border-border" />
+
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h4 className="font-medium text-destructive">Danger Zone</h4>
+                <p className="text-sm text-muted-foreground">
+                  Permanently remove your saved app data without closing your account.
+                </p>
+              </div>
+              <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="lg"
+                    className="min-h-11 w-full touch-manipulation sm:w-auto"
+                    disabled={exporting || clearingData}
+                  >
+                    {clearingData ? (
+                      <Loader2 className="animate-spin" size={18} />
+                    ) : (
+                      <Trash2 size={18} />
+                    )}
+                    {clearingData ? "Clearing..." : "Clear Saved Data"}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="w-[calc(100%-2rem)]">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Clear all saved data?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This permanently deletes your saved academic, financial, profile, and
+                      preference data from this app and this device. Your sign-in account will
+                      remain active.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={clearingData}>
+                      Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction asChild>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={clearingData}
+                        onClick={() => void handleClearSavedData()}
+                      >
+                        {clearingData ? "Clearing..." : "Clear saved data"}
+                      </Button>
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </Card>
 
           <Card className="p-6">
             <h3 className="text-lg font-semibold mb-4">About AcademicHub</h3>

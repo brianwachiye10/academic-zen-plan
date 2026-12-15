@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,18 +9,42 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { getCourses, getTopics, saveTopics, getStudyPlans, saveStudyPlans, getStudySessionLogs, saveStudySessionLogs } from '@/lib/storage';
-import { Topic, StudyPlan, StudySessionLog } from '@/types';
-import { Brain, Plus, Play, Pause, Check, Calendar, Clock, Target, TrendingUp, Lightbulb, BookOpen, Timer, Star, AlertCircle } from 'lucide-react';
+import { getTopics, saveTopics, getStudyPlans, getStudySessionLogs, saveStudySessionLogs } from '@/lib/storage';
+import { Topic, StudyPlan, StudySessionLog, DailyStudyBlock } from '@/types';
+import { Brain, Plus, Play, Pause, Check, Calendar, Clock, Target, TrendingUp, Lightbulb, BookOpen, Timer, Star, AlertCircle, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { DataService } from '@/services/dataService';
+import {
+  buildAutoFitStudySessions,
+  buildMissedSessionReschedules,
+  createPlannedStudySessions,
+  getPlannedStudySessions,
+  getStudySchedulerContext,
+  PlannedStudySession,
+  updatePlannedStudySession,
+} from '@/services/studyPlannerService';
+import { usePullToRefresh } from '@/hooks/usePullToRefresh';
+import { PullToRefreshIndicator } from '@/components/PullToRefresh';
 
 export default function StudyPlanner() {
-  const [courses, setCourses] = useState<any[]>([]);
+  const [courses, setCourses] = useState<Awaited<ReturnType<typeof DataService.getCourses>>>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [studyPlans, setStudyPlans] = useState<StudyPlan[]>([]);
   const [studySessions, setStudySessions] = useState<StudySessionLog[]>([]);
+  const [plannedSessions, setPlannedSessions] = useState<PlannedStudySession[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const [scheduling, setScheduling] = useState(false);
+  const [rescheduling, setRescheduling] = useState(false);
+  const [savingManualSession, setSavingManualSession] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState('');
+  const [selectedTechnique, setSelectedTechnique] = useState('active_learning');
   const [activeTab, setActiveTab] = useState('topics');
+  const [manualSession, setManualSession] = useState({
+    title: '',
+    courseId: '',
+    startTime: '',
+    durationMinutes: 45,
+  });
 
   // Topic form state
   const [newTopic, setNewTopic] = useState({
@@ -49,10 +73,6 @@ export default function StudyPlanner() {
   });
 
   useEffect(() => {
-    loadData();
-  }, []);
-
-  useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     if (activeSession && !isPaused) {
       interval = setInterval(() => {
@@ -62,12 +82,75 @@ export default function StudyPlanner() {
     return () => clearInterval(interval);
   }, [activeSession, isPaused]);
 
-  const loadData = () => {
-    setCourses(getCourses());
-    setTopics(getTopics());
-    setStudyPlans(getStudyPlans());
-    setStudySessions(getStudySessionLogs());
-  };
+  const loadData = useCallback(async () => {
+    try {
+      const [courseRows, plans, sessions] = await Promise.all([
+        DataService.getCourses(),
+        DataService.getStudyPlans(),
+        getPlannedStudySessions(),
+      ]);
+      let cloudPlans = plans;
+      const legacyPlans = getStudyPlans();
+      const migratedPlanIds = new Set<string>();
+      try {
+        for (const legacyPlan of legacyPlans) {
+          const alreadySynced = cloudPlans.some((plan) =>
+            plan.name === legacyPlan.name &&
+            plan.courseId === legacyPlan.courseId &&
+            new Date(plan.endDate).getTime() === new Date(legacyPlan.endDate).getTime(),
+          );
+          if (alreadySynced) {
+            migratedPlanIds.add(legacyPlan.id);
+            continue;
+          }
+
+          const migratedPlan = {
+            ...legacyPlan,
+            id: crypto.randomUUID(),
+          };
+          await DataService.saveStudyPlan(migratedPlan);
+          cloudPlans = [...cloudPlans, migratedPlan];
+          migratedPlanIds.add(legacyPlan.id);
+        }
+
+        if (legacyPlans.length > 0 && migratedPlanIds.size === legacyPlans.length) {
+          localStorage.removeItem('academic_study_plans');
+          cloudPlans = await DataService.getStudyPlans();
+        }
+      } catch (error) {
+        console.error('Error migrating locally saved study plans:', error);
+        toast({
+          title: 'Some saved study plans could not be synced',
+          description: 'Your local plans are still available for another sync attempt.',
+          variant: 'destructive',
+        });
+      }
+
+      setCourses(courseRows);
+      setTopics(getTopics());
+      setStudyPlans(cloudPlans);
+      setStudySessions(getStudySessionLogs());
+      setPlannedSessions(sessions);
+    } catch (error) {
+      console.error('Error loading study planner data:', error);
+      toast({
+        title: 'Unable to load study planner data',
+        description: error instanceof Error ? error.message : 'Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingData(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const pullToRefresh = usePullToRefresh({
+    onRefresh: loadData,
+    disabled: loadingData || scheduling || rescheduling,
+  });
 
   const addTopic = () => {
     if (!newTopic.name || !selectedCourse) {
@@ -159,7 +242,7 @@ export default function StudyPlanner() {
     toast({ title: 'Session Completed', description: 'Great work! Keep it up.' });
   };
 
-  const generateStudyPlan = () => {
+  const generateStudyPlan = async () => {
     if (!planGenerator.courseId || !planGenerator.examDate) {
       toast({ title: 'Error', description: 'Please select course and exam date', variant: 'destructive' });
       return;
@@ -180,7 +263,7 @@ export default function StudyPlanner() {
     }, 0);
 
     const dailyMinutesAvailable = planGenerator.availableHoursPerDay * 60;
-    const dailySchedule: any[] = [];
+    const dailySchedule: DailyStudyBlock[] = [];
 
     let currentDate = new Date();
     let topicIndex = 0;
@@ -214,14 +297,213 @@ export default function StudyPlanner() {
       status: 'active'
     };
 
+    const previousPlans = studyPlans;
     const updated = [...studyPlans, plan];
     setStudyPlans(updated);
-    saveStudyPlans(updated);
-    
-    toast({ 
-      title: 'Study Plan Generated!', 
-      description: `${dailySchedule.length} study sessions scheduled over ${daysUntilExam} days` 
-    });
+    try {
+     await DataService.saveStudyPlan(plan);
+     toast({
+       title: 'Study Plan Generated!',
+       description: `${dailySchedule.length} study sessions scheduled over ${daysUntilExam} days`,
+     });
+    } catch (error) {
+     console.error('Error saving study plan:', error);
+     setStudyPlans(previousPlans);
+     toast({
+       title: 'Unable to save study plan',
+       description: error instanceof Error ? error.message : 'Please try again.',
+       variant: 'destructive',
+     });
+    }
+  };
+
+  const addManualSession = async () => {
+    const start = new Date(manualSession.startTime);
+    if (!manualSession.title.trim() || !manualSession.startTime || !Number.isFinite(start.getTime())) {
+     toast({ title: 'Add a title and start time', variant: 'destructive' });
+     return;
+    }
+    if (manualSession.durationMinutes < 15 || manualSession.durationMinutes > 180) {
+     toast({ title: 'Session length must be between 15 and 180 minutes', variant: 'destructive' });
+     return;
+    }
+    if (start <= new Date()) {
+     toast({ title: 'Choose a future start time', variant: 'destructive' });
+     return;
+    }
+
+    const end = new Date(start.getTime() + manualSession.durationMinutes * 60_000);
+    const optimisticSession: PlannedStudySession = {
+     id: crypto.randomUUID(),
+     user_id: '',
+     title: manualSession.title.trim(),
+     course_id: manualSession.courseId || null,
+     assignment_id: null,
+     start_time: start.toISOString(),
+     end_time: end.toISOString(),
+     duration_minutes: manualSession.durationMinutes,
+     status: 'pending',
+     source: 'manual',
+     created_at: new Date().toISOString(),
+    };
+    const previousSessions = plannedSessions;
+    setPlannedSessions((current) =>
+     [...current, optimisticSession].sort((a, b) => a.start_time.localeCompare(b.start_time)),
+    );
+    setSavingManualSession(true);
+    try {
+     const [saved] = await createPlannedStudySessions([optimisticSession]);
+     setPlannedSessions((current) =>
+       current.map((session) => session.id === optimisticSession.id ? saved : session),
+     );
+     setManualSession({ title: '', courseId: '', startTime: '', durationMinutes: 45 });
+     toast({ title: 'Study session added' });
+    } catch (error) {
+     console.error('Error creating planned study session:', error);
+     setPlannedSessions(previousSessions);
+     toast({
+       title: 'Unable to add study session',
+       description: error instanceof Error ? error.message : 'Please try again.',
+       variant: 'destructive',
+     });
+    } finally {
+     setSavingManualSession(false);
+    }
+  };
+
+  const autoFitStudySessions = async () => {
+    setScheduling(true);
+    try {
+     const [context, existingSessions] = await Promise.all([
+       getStudySchedulerContext(),
+       getPlannedStudySessions(),
+     ]);
+     const recommendations = buildAutoFitStudySessions(context, existingSessions);
+     if (recommendations.length === 0) {
+       setPlannedSessions(existingSessions);
+       toast({
+         title: 'No study slots found',
+         description: 'There are no upcoming assignments with an available study slot this week.',
+       });
+       return;
+     }
+
+     const previousSessions = plannedSessions;
+     const optimisticSessions = recommendations.map((session) => ({
+       ...session,
+       user_id: '',
+       created_at: new Date().toISOString(),
+     })) as PlannedStudySession[];
+     setPlannedSessions([...existingSessions, ...optimisticSessions].sort(
+       (a, b) => a.start_time.localeCompare(b.start_time),
+     ));
+
+     try {
+       const saved = await createPlannedStudySessions(recommendations);
+       setPlannedSessions([...existingSessions, ...saved].sort(
+         (a, b) => a.start_time.localeCompare(b.start_time),
+       ));
+       toast({
+         title: 'Study sessions auto-fitted',
+         description: `${saved.length} study session${saved.length === 1 ? '' : 's'} scheduled around your classes and quiet hours.`,
+       });
+     } catch (error) {
+       setPlannedSessions(previousSessions);
+       throw error;
+     }
+    } catch (error) {
+     console.error('Error auto-fitting study sessions:', error);
+     toast({
+       title: 'Unable to auto-fit study sessions',
+       description: error instanceof Error ? error.message : 'Please try again.',
+       variant: 'destructive',
+     });
+    } finally {
+     setScheduling(false);
+    }
+  };
+
+  const updateSessionStatus = async (
+    session: PlannedStudySession,
+    status: 'completed' | 'missed',
+  ) => {
+    const previousSessions = plannedSessions;
+    setPlannedSessions((current) =>
+     current.map((item) => item.id === session.id ? { ...item, status } : item),
+    );
+    try {
+     await updatePlannedStudySession(session.id, { status });
+     toast({
+       title: status === 'completed' ? 'Study session completed' : 'Session marked missed',
+     });
+    } catch (error) {
+     console.error('Error updating planned study session:', error);
+     setPlannedSessions(previousSessions);
+     toast({
+       title: 'Unable to update study session',
+       description: error instanceof Error ? error.message : 'Please try again.',
+       variant: 'destructive',
+     });
+    }
+  };
+
+  const rescheduleMissedSessions = async () => {
+    setRescheduling(true);
+    const previousSessions = plannedSessions;
+    try {
+     const [context, sessions] = await Promise.all([
+       getStudySchedulerContext(),
+       getPlannedStudySessions(),
+     ]);
+     const reschedules = buildMissedSessionReschedules(context, sessions);
+     if (reschedules.length === 0) {
+       toast({
+         title: 'No available reschedule slots',
+         description: 'There are no open study gaps before the related assignment deadlines.',
+       });
+       return;
+     }
+
+     const reschedulesById = new Map(reschedules.map((item) => [item.sessionId, item]));
+     setPlannedSessions(sessions.map((session): PlannedStudySession => {
+       const replacement = reschedulesById.get(session.id);
+       return replacement
+         ? {
+             ...session,
+             start_time: replacement.start_time,
+             end_time: replacement.end_time,
+             status: 'pending',
+           }
+         : session;
+     }).sort((a, b) => a.start_time.localeCompare(b.start_time)));
+
+     try {
+       for (const replacement of reschedules) {
+         await updatePlannedStudySession(replacement.sessionId, {
+           start_time: replacement.start_time,
+           end_time: replacement.end_time,
+           status: 'pending',
+         });
+       }
+     } catch (error) {
+       setPlannedSessions(previousSessions);
+       await loadData();
+       throw error;
+     }
+     toast({
+       title: 'Missed sessions rescheduled',
+       description: `${reschedules.length} session${reschedules.length === 1 ? '' : 's'} moved to the next available gap.`,
+     });
+    } catch (error) {
+     console.error('Error rescheduling missed sessions:', error);
+     toast({
+       title: 'Unable to reschedule missed sessions',
+       description: error instanceof Error ? error.message : 'Please try again.',
+       variant: 'destructive',
+     });
+    } finally {
+     setRescheduling(false);
+    }
   };
 
   const getMasteryColor = (level: number) => {
@@ -261,7 +543,17 @@ export default function StudyPlanner() {
   } : null;
 
   return (
-    <div className="space-y-6">
+    <div
+      ref={pullToRefresh.containerRef}
+      className="relative space-y-6"
+      onTouchStart={pullToRefresh.handleTouchStart}
+      onTouchMove={pullToRefresh.handleTouchMove}
+      onTouchEnd={pullToRefresh.handleTouchEnd}
+    >
+      <PullToRefreshIndicator
+        pullDistance={pullToRefresh.pullDistance}
+        isRefreshing={pullToRefresh.isRefreshing}
+      />
       <div>
         <h1 className="text-3xl font-bold mb-2">Study Planner</h1>
         <p className="text-muted-foreground">Master your topics with intelligent study planning and spaced repetition</p>
@@ -454,7 +746,7 @@ export default function StudyPlanner() {
                     <Label>Difficulty</Label>
                     <Select 
                       value={newTopic.difficulty} 
-                      onValueChange={(value: any) => setNewTopic({ ...newTopic, difficulty: value })}
+                      onValueChange={(value: 'easy' | 'medium' | 'hard') => setNewTopic({ ...newTopic, difficulty: value })}
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -595,7 +887,7 @@ export default function StudyPlanner() {
                             <div className="space-y-4">
                               <div>
                                 <Label>Study Technique</Label>
-                                <Select defaultValue="active_learning">
+                                <Select value={selectedTechnique} onValueChange={setSelectedTechnique}>
                                   <SelectTrigger id="technique">
                                     <SelectValue />
                                   </SelectTrigger>
@@ -615,9 +907,8 @@ export default function StudyPlanner() {
                               </div>
                               <Button
                                 onClick={() => {
-                                  const technique = (document.getElementById('technique') as any)?.value || 'active_learning';
                                   const location = (document.getElementById('location') as HTMLInputElement)?.value || 'Not specified';
-                                  startStudySession(topic.id, technique, location);
+                                  startStudySession(topic.id, selectedTechnique, location);
                                 }}
                                 className="w-full"
                               >
@@ -725,6 +1016,195 @@ export default function StudyPlanner() {
                 <Lightbulb className="h-4 w-4 mr-2" />
                 Generate Study Plan
               </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Planned Study Sessions</CardTitle>
+              <CardDescription>
+                Sessions sync to your account and fit around class times, quiet hours, and assignment deadlines.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  type="button"
+                  onClick={() => void autoFitStudySessions()}
+                  disabled={scheduling || rescheduling || loadingData}
+                  className="min-h-11 w-full touch-manipulation sm:w-auto"
+                >
+                  {scheduling ? (
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Lightbulb className="h-4 w-4 mr-2" />
+                  )}
+                  {scheduling ? 'Finding study slots...' : 'Auto-Fit Study Sessions'}
+                </Button>
+                {plannedSessions.some((session) => session.status === 'missed') && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void rescheduleMissedSessions()}
+                    disabled={rescheduling || scheduling || loadingData}
+                    className="min-h-11 w-full touch-manipulation sm:w-auto"
+                  >
+                    {rescheduling && <RefreshCw className="h-4 w-4 mr-2 animate-spin" />}
+                    Reschedule Missed Sessions
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-[2fr_1.5fr_1fr_0.7fr_auto]">
+                <div className="space-y-2">
+                  <Label htmlFor="planned-session-title">Session</Label>
+                  <Input
+                    id="planned-session-title"
+                    value={manualSession.title}
+                    onChange={(event) => setManualSession({ ...manualSession, title: event.target.value })}
+                    placeholder="e.g. Review lecture notes"
+                    disabled={savingManualSession}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="planned-session-course">Course</Label>
+                  <Select
+                    value={manualSession.courseId || 'none'}
+                    onValueChange={(value) => setManualSession({
+                      ...manualSession,
+                      courseId: value === 'none' ? '' : value,
+                    })}
+                    disabled={savingManualSession}
+                  >
+                    <SelectTrigger id="planned-session-course">
+                      <SelectValue placeholder="No course" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No course</SelectItem>
+                      {courses.map((course) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.code} - {course.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="planned-session-time">Start Time</Label>
+                  <Input
+                    id="planned-session-time"
+                    type="datetime-local"
+                    min={new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16)}
+                    value={manualSession.startTime}
+                    onChange={(event) => setManualSession({ ...manualSession, startTime: event.target.value })}
+                    disabled={savingManualSession}
+                    className="min-h-11 touch-manipulation"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="planned-session-duration">Minutes</Label>
+                  <Input
+                    id="planned-session-duration"
+                    type="number"
+                    min="15"
+                    max="180"
+                    step="15"
+                    value={manualSession.durationMinutes}
+                    onChange={(event) => setManualSession({
+                      ...manualSession,
+                      durationMinutes: Number(event.target.value),
+                    })}
+                    disabled={savingManualSession}
+                    className="min-h-11 touch-manipulation"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => void addManualSession()}
+                      disabled={savingManualSession || loadingData || scheduling || rescheduling}
+                    className="min-h-11 w-full touch-manipulation md:w-auto"
+                  >
+                    {savingManualSession ? (
+                      <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    ) : (
+                      <Plus className="h-4 w-4 mr-2" />
+                    )}
+                    Add Session
+                  </Button>
+                </div>
+              </div>
+
+              {plannedSessions.length > 0 ? (
+                <div className="space-y-3">
+                  {plannedSessions.map((session) => {
+                    const start = new Date(session.start_time);
+                    const end = new Date(session.end_time);
+                    const isPast = end <= new Date();
+                    const linkedCourse = courses.find((course) => course.id === session.course_id);
+                    return (
+                      <div
+                        key={session.id}
+                        className="flex flex-col gap-3 rounded-lg border border-border/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+                      >
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-medium">{session.title}</h4>
+                            <Badge variant={session.source === 'auto_suggested' ? 'secondary' : 'outline'}>
+                              {session.source === 'auto_suggested' ? 'Auto-suggested' : 'Manual'}
+                            </Badge>
+                            <Badge
+                              variant={session.status === 'missed' ? 'destructive' : session.status === 'completed' ? 'default' : 'outline'}
+                            >
+                              {session.status}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            {start.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                            {' – '}
+                            {end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                            {' · '}
+                            {session.duration_minutes} min
+                            {linkedCourse ? ` · ${linkedCourse.name}` : ''}
+                          </p>
+                        </div>
+                        {session.status === 'pending' && (
+                          <div className="flex shrink-0 gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void updateSessionStatus(session, 'completed')}
+                              disabled={scheduling || rescheduling}
+                              className="min-h-10 touch-manipulation"
+                            >
+                              <Check className="h-4 w-4 mr-1" />
+                              Complete
+                            </Button>
+                            {isPast && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => void updateSessionStatus(session, 'missed')}
+                                disabled={scheduling || rescheduling}
+                                className="min-h-10 touch-manipulation"
+                              >
+                                Missed
+                              </Button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  {loadingData ? 'Loading your planned sessions...' : 'No planned sessions yet. Add one or use Auto-Fit Study Sessions.'}
+                </p>
+              )}
             </CardContent>
           </Card>
 

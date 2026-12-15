@@ -1,24 +1,45 @@
+import React from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { Layout } from "./Layout";
 import { PageTransition } from "./PageTransition";
-import Dashboard from "@/pages/Dashboard";
-import CalendarPage from "@/pages/CalendarPage";
-import Courses from "@/pages/Courses";
-import Assignments from "@/pages/Assignments";
-import StudyTimer from "@/pages/StudyTimer";
-import Budget from "@/pages/Budget";
-import StudyPlanner from "@/pages/StudyPlanner";
-import Locations from "@/pages/Locations";
-import Inspiration from "@/pages/Inspiration";
-import Settings from "@/pages/Settings";
-import Auth from "@/pages/Auth";
-import AuthVerify from "@/pages/AuthVerify";
-import Profile from "@/pages/Profile";
-import Install from "@/pages/Install";
-import NotFound from "@/pages/NotFound";
-import Timetable from "@/pages/Timetable";
+import type { ReactNode } from "react";
+
+const Dashboard = React.lazy(() => import("@/pages/Dashboard"));
+const CalendarPage = React.lazy(() => import("@/pages/CalendarPage"));
+const Courses = React.lazy(() => import("@/pages/Courses"));
+const Assignments = React.lazy(() => import("@/pages/Assignments"));
+const StudyTimer = React.lazy(() => import("@/pages/StudyTimer"));
+const Budget = React.lazy(() => import("@/pages/Budget"));
+const StudyPlanner = React.lazy(() => import("@/pages/StudyPlanner"));
+const Locations = React.lazy(() => import("@/pages/Locations"));
+const Inspiration = React.lazy(() => import("@/pages/Inspiration"));
+const Settings = React.lazy(() => import("@/pages/Settings"));
+const Auth = React.lazy(() => import("@/pages/Auth"));
+const AuthVerify = React.lazy(() => import("@/pages/AuthVerify"));
+const Profile = React.lazy(() => import("@/pages/Profile"));
+const Install = React.lazy(() => import("@/pages/Install"));
+const NotFound = React.lazy(() => import("@/pages/NotFound"));
+const Timetable = React.lazy(() => import("@/pages/Timetable"));
+
+const RouteLoadingSpinner = () => (
+  <div className="glass-card flex min-h-[60vh] items-center justify-center">
+    <div
+      role="status"
+      aria-label="Loading page"
+      className="h-10 w-10 animate-spin rounded-full border-2 border-primary/20 border-t-primary"
+    />
+  </div>
+);
+
+const AnimatedPage = ({ children }: { children: ReactNode }) => (
+  <PageTransition>
+    <React.Suspense fallback={<RouteLoadingSpinner />}>
+      {children}
+    </React.Suspense>
+  </PageTransition>
+);
 
 export const AnimatedRoutes = () => {
   const location = useLocation();
@@ -30,25 +51,25 @@ export const AnimatedRoutes = () => {
         <Route
           path="/auth"
           element={
-            <PageTransition>
+            <AnimatedPage>
               <Auth />
-            </PageTransition>
+            </AnimatedPage>
           }
         />
         <Route
           path="/auth/verify"
           element={
-            <PageTransition>
+            <AnimatedPage>
               <AuthVerify />
-            </PageTransition>
+            </AnimatedPage>
           }
         />
         <Route
           path="/install"
           element={
-            <PageTransition>
+            <AnimatedPage>
               <Install />
-            </PageTransition>
+            </AnimatedPage>
           }
         />
 
@@ -58,9 +79,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Dashboard />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -70,9 +91,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Timetable />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -82,9 +103,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <CalendarPage />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -94,9 +115,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Courses />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -106,9 +127,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Assignments />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -118,9 +139,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <StudyTimer />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -130,9 +151,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Budget />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -142,9 +163,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <StudyPlanner />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -154,9 +175,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Locations />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -166,9 +187,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Inspiration />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -178,9 +199,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Settings />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -190,9 +211,9 @@ export const AnimatedRoutes = () => {
           element={
             <ProtectedRoute>
               <Layout>
-                <PageTransition>
+                <AnimatedPage>
                   <Profile />
-                </PageTransition>
+                </AnimatedPage>
               </Layout>
             </ProtectedRoute>
           }
@@ -202,9 +223,9 @@ export const AnimatedRoutes = () => {
         <Route
           path="*"
           element={
-            <PageTransition>
+            <AnimatedPage>
               <NotFound />
-            </PageTransition>
+            </AnimatedPage>
           }
         />
       </Routes>
