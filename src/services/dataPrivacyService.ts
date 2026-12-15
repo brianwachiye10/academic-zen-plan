@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { featureSupabase as supabase } from "@/integrations/supabase/featureClient";
 
 const USER_DATA_TABLES = [
   "assignments",
@@ -31,6 +31,13 @@ const USER_DATA_TABLES = [
 type UserDataTable = (typeof USER_DATA_TABLES)[number];
 
 type UserRowsReader = (userId: string) => Promise<unknown[]>;
+
+function isMissingTableError(error: unknown): boolean {
+  return typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "42P01";
+}
 
 const userRowsReaders: Record<UserDataTable, UserRowsReader> = {
   assignments: async (userId) => {
@@ -321,11 +328,36 @@ async function getUserRows(table: UserDataTable, userId: string) {
   return userRowsReaders[table](userId);
 }
 
+async function safeExportRead<T>(
+  table: string,
+  read: () => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await read();
+  } catch (error) {
+    console.warn(`Omitting ${table} from data export because it could not be read:`, error);
+    return undefined;
+  }
+}
+
 async function getUserRowIds(
   table: keyof typeof userRowIdReaders,
   userId: string,
 ) {
   return userRowIdReaders[table](userId);
+}
+
+async function getUserRowIdsForClear(
+  table: keyof typeof userRowIdReaders,
+  userId: string,
+): Promise<string[]> {
+  try {
+    return await getUserRowIds(table, userId);
+  } catch (error) {
+    if (!isMissingTableError(error)) throw error;
+    console.warn(`Skipping related-row lookup because ${table} does not exist.`);
+    return [];
+  }
 }
 
 async function deleteOwnedRows(table: UserDataTable, userId: string) {
@@ -406,80 +438,94 @@ export async function downloadUserDataExport(): Promise<void> {
     userAchievements,
     userProfiles,
   ] = await Promise.all([
-    getUserRows("assignments", user.id),
-    getUserRows("calendar_events", user.id),
-    getUserRows("check_ins", user.id),
-    getUserRows("courses", user.id),
-    getUserRows("debts", user.id),
-    getUserRows("expense_splits", user.id),
-    getUserRows("financial_goals", user.id),
-    getUserRows("locations", user.id),
-    getUserRows("monthly_budgets", user.id),
-    getUserRows("notes", user.id),
-    getUserRows("notification_history", user.id),
-    getUserRows("notification_preferences", user.id),
-    getUserRows("planned_study_sessions", user.id),
-    getUserRows("push_subscriptions", user.id),
-    getUserRows("recurring_expenses", user.id),
-    getUserRows("roommates", user.id),
-    getUserRows("settlements", user.id),
-    getUserRows("study_plans", user.id),
-    getUserRows("study_session_logs", user.id),
-    getUserRows("study_sessions", user.id),
-    getUserRows("timetable_entries", user.id),
-    getUserRows("topics", user.id),
-    getUserRows("transactions", user.id),
-    getUserRows("user_achievements", user.id),
-    getUserRows("user_profiles", user.id),
+    safeExportRead("assignments", () => getUserRows("assignments", user.id)),
+    safeExportRead("calendar_events", () => getUserRows("calendar_events", user.id)),
+    safeExportRead("check_ins", () => getUserRows("check_ins", user.id)),
+    safeExportRead("courses", () => getUserRows("courses", user.id)),
+    safeExportRead("debts", () => getUserRows("debts", user.id)),
+    safeExportRead("expense_splits", () => getUserRows("expense_splits", user.id)),
+    safeExportRead("financial_goals", () => getUserRows("financial_goals", user.id)),
+    safeExportRead("locations", () => getUserRows("locations", user.id)),
+    safeExportRead("monthly_budgets", () => getUserRows("monthly_budgets", user.id)),
+    safeExportRead("notes", () => getUserRows("notes", user.id)),
+    safeExportRead("notification_history", () => getUserRows("notification_history", user.id)),
+    safeExportRead("notification_preferences", () => getUserRows("notification_preferences", user.id)),
+    safeExportRead("planned_study_sessions", () => getUserRows("planned_study_sessions", user.id)),
+    safeExportRead("push_subscriptions", () => getUserRows("push_subscriptions", user.id)),
+    safeExportRead("recurring_expenses", () => getUserRows("recurring_expenses", user.id)),
+    safeExportRead("roommates", () => getUserRows("roommates", user.id)),
+    safeExportRead("settlements", () => getUserRows("settlements", user.id)),
+    safeExportRead("study_plans", () => getUserRows("study_plans", user.id)),
+    safeExportRead("study_session_logs", () => getUserRows("study_session_logs", user.id)),
+    safeExportRead("study_sessions", () => getUserRows("study_sessions", user.id)),
+    safeExportRead("timetable_entries", () => getUserRows("timetable_entries", user.id)),
+    safeExportRead("topics", () => getUserRows("topics", user.id)),
+    safeExportRead("transactions", () => getUserRows("transactions", user.id)),
+    safeExportRead("user_achievements", () => getUserRows("user_achievements", user.id)),
+    safeExportRead("user_profiles", () => getUserRows("user_profiles", user.id)),
   ]);
 
   const [debtIds, expenseSplitIds, recurringExpenseIds] = await Promise.all([
-    getUserRowIds("debts", user.id),
-    getUserRowIds("expense_splits", user.id),
-    getUserRowIds("recurring_expenses", user.id),
+    safeExportRead("debt settlement links", () => getUserRowIds("debts", user.id)),
+    safeExportRead("expense split links", () => getUserRowIds("expense_splits", user.id)),
+    safeExportRead("recurring expense links", () => getUserRowIds("recurring_expenses", user.id)),
   ]);
   const [debtSettlements, splitParticipants, recurringExpenseParticipants] =
     await Promise.all([
-      getRelatedRows("debt_settlements", debtIds),
-      getSplitParticipants(expenseSplitIds),
-      getRecurringExpenseParticipants(recurringExpenseIds),
+      debtIds === undefined
+        ? undefined
+        : safeExportRead("debt_settlements", () => getRelatedRows("debt_settlements", debtIds)),
+      expenseSplitIds === undefined
+        ? undefined
+        : safeExportRead("split_participants", () => getSplitParticipants(expenseSplitIds)),
+      recurringExpenseIds === undefined
+        ? undefined
+        : safeExportRead("recurring_expense_participants", () =>
+            getRecurringExpenseParticipants(recurringExpenseIds)),
     ]);
 
   const exportedAt = new Date().toISOString();
+  const exportedData: Record<string, unknown> = {
+    local_data: getLocalData(),
+  };
+  const tableData: Array<[string, unknown[] | undefined]> = [
+    ["assignments", assignments],
+    ["calendar_events", calendarEvents],
+    ["check_ins", checkIns],
+    ["courses", courses],
+    ["debts", debts],
+    ["debt_settlements", debtSettlements],
+    ["expense_splits", expenseSplits],
+    ["split_participants", splitParticipants],
+    ["financial_goals", financialGoals],
+    ["locations", locations],
+    ["monthly_budgets", monthlyBudgets],
+    ["notes", notes],
+    ["notification_history", notificationHistory],
+    ["notification_preferences", notificationPreferences],
+    ["planned_study_sessions", plannedStudySessions],
+    ["push_subscriptions", pushSubscriptions],
+    ["recurring_expenses", recurringExpenses],
+    ["recurring_expense_participants", recurringExpenseParticipants],
+    ["roommates", roommates],
+    ["settlements", settlements],
+    ["study_plans", studyPlans],
+    ["study_session_logs", studySessionLogs],
+    ["study_sessions", studySessions],
+    ["timetable_entries", timetableEntries],
+    ["topics", topics],
+    ["transactions", transactions],
+    ["user_achievements", userAchievements],
+    ["user_profiles", userProfiles],
+  ];
+  tableData.forEach(([table, rows]) => {
+    if (rows !== undefined) exportedData[table] = rows;
+  });
+
   const payload = {
     exportedAt,
     user: { id: user.id, email: user.email },
-    data: {
-      assignments,
-      calendar_events: calendarEvents,
-      check_ins: checkIns,
-      courses,
-      debts,
-      debt_settlements: debtSettlements,
-      expense_splits: expenseSplits,
-      split_participants: splitParticipants,
-      financial_goals: financialGoals,
-      locations,
-      monthly_budgets: monthlyBudgets,
-      notes,
-      notification_history: notificationHistory,
-      notification_preferences: notificationPreferences,
-      planned_study_sessions: plannedStudySessions,
-      push_subscriptions: pushSubscriptions,
-      recurring_expenses: recurringExpenses,
-      recurring_expense_participants: recurringExpenseParticipants,
-      roommates,
-      settlements,
-      study_plans: studyPlans,
-      study_session_logs: studySessionLogs,
-      study_sessions: studySessions,
-      timetable_entries: timetableEntries,
-      topics,
-      transactions,
-      user_achievements: userAchievements,
-      user_profiles: userProfiles,
-      local_data: getLocalData(),
-    },
+    data: exportedData,
   };
 
   const timestamp = exportedAt.replace(/[:.]/g, "-");
@@ -557,9 +603,9 @@ function clearLocalData() {
 export async function clearUserSavedData(): Promise<void> {
   const user = await getAuthenticatedUser();
   const [debtIds, expenseSplitIds, recurringExpenseIds] = await Promise.all([
-    getUserRowIds("debts", user.id),
-    getUserRowIds("expense_splits", user.id),
-    getUserRowIds("recurring_expenses", user.id),
+    getUserRowIdsForClear("debts", user.id),
+    getUserRowIdsForClear("expense_splits", user.id),
+    getUserRowIdsForClear("recurring_expenses", user.id),
   ]);
 
   const failures: string[] = [];
@@ -567,6 +613,10 @@ export async function clearUserSavedData(): Promise<void> {
     try {
       await operation();
     } catch (error) {
+      if (isMissingTableError(error)) {
+        console.warn(`Skipping ${label} wipe because the table does not exist.`);
+        return;
+      }
       console.error(`Failed to clear ${label}:`, error);
       failures.push(label);
     }

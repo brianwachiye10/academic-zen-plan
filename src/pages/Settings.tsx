@@ -26,6 +26,7 @@ import { getUserProfile, updateUserProfile, uploadAvatar, UserProfile } from '@/
 import { clearUserSavedData, downloadUserDataExport } from '@/services/dataPrivacyService';
 import type { QuietHoursPreferences } from '@/services/notificationService';
 import { supabase } from '@/integrations/supabase/client';
+import { featureSupabase } from '@/integrations/supabase/featureClient';
 
 const emptyProfileForm: Partial<UserProfile> = {
   full_name: '',
@@ -39,6 +40,18 @@ const emptyProfileForm: Partial<UserProfile> = {
   preferences: {},
 };
 
+const defaultQuietHours = (): QuietHoursPreferences => ({
+  quiet_hours_enabled: false,
+  quiet_hours_start: '22:00',
+  quiet_hours_end: '07:00',
+  quiet_hours_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+});
+
+const isQuietHoursSchemaUnavailable = (error: unknown) => {
+  if (!error || typeof error !== 'object' || !('code' in error)) return false;
+  return ['42703', '42P01', 'PGRST204', 'PGRST205'].includes(String(error.code));
+};
+
 export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,12 +59,7 @@ export default function Settings() {
   const [exporting, setExporting] = useState(false);
   const [clearingData, setClearingData] = useState(false);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
-  const [quietHours, setQuietHours] = useState<QuietHoursPreferences>({
-    quiet_hours_enabled: false,
-    quiet_hours_start: '22:00',
-    quiet_hours_end: '07:00',
-    quiet_hours_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
-  });
+  const [quietHours, setQuietHours] = useState<QuietHoursPreferences>(defaultQuietHours);
   const [quietHoursLoading, setQuietHoursLoading] = useState(true);
   const [quietHoursSaving, setQuietHoursSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -86,28 +94,35 @@ export default function Settings() {
         if (authError) throw authError;
         if (!user) throw new Error('You must be signed in to load notification settings.');
 
-        const { data, error } = await supabase
-          .from('notification_preferences')
-          .select('quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone')
-          .eq('user_id', user.id)
-          .maybeSingle();
+        let queryResult;
+        try {
+          queryResult = await featureSupabase
+            .from('notification_preferences')
+            .select('quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone')
+            .eq('user_id', user.id)
+            .maybeSingle();
+        } catch (error) {
+          console.warn('Quiet Hours preferences are unavailable; using defaults:', error);
+          setQuietHours(defaultQuietHours());
+          return;
+        }
 
-        if (error) throw error;
-        if (data) {
+        if (queryResult.error) {
+          console.warn('Quiet Hours preferences are unavailable; using defaults:', queryResult.error);
+          setQuietHours(defaultQuietHours());
+        } else if (queryResult.data) {
           setQuietHours({
-            quiet_hours_enabled: data.quiet_hours_enabled,
-            quiet_hours_start: data.quiet_hours_start,
-            quiet_hours_end: data.quiet_hours_end,
-            quiet_hours_timezone: data.quiet_hours_timezone,
+            quiet_hours_enabled: queryResult.data.quiet_hours_enabled,
+            quiet_hours_start: queryResult.data.quiet_hours_start,
+            quiet_hours_end: queryResult.data.quiet_hours_end,
+            quiet_hours_timezone: queryResult.data.quiet_hours_timezone,
           });
+        } else {
+          setQuietHours(defaultQuietHours());
         }
       } catch (error) {
-        console.error('Error loading quiet hours:', error);
-        toast({
-          title: 'Unable to load Quiet Hours settings',
-          description: error instanceof Error ? error.message : 'Please try again.',
-          variant: 'destructive',
-        });
+        console.warn('Unable to load Quiet Hours preferences; using defaults:', error);
+        setQuietHours(defaultQuietHours());
       } finally {
         setQuietHoursLoading(false);
       }
@@ -256,7 +271,7 @@ export default function Settings() {
       if (authError) throw authError;
       if (!user) throw new Error('You must be signed in to save notification settings.');
 
-      const { error } = await supabase
+      const { error } = await featureSupabase
         .from('notification_preferences')
         .upsert({
           user_id: user.id,
@@ -268,7 +283,15 @@ export default function Settings() {
           updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id' });
 
-      if (error) throw error;
+        if (error) {
+          if (isQuietHoursSchemaUnavailable(error)) {
+            toast({
+              title: 'Quiet hours preferences will be enabled once the database migration finishes applying.',
+            });
+            return;
+          }
+          throw error;
+        }
       toast({ title: 'Quiet Hours settings saved' });
     } catch (error) {
       console.error('Error saving quiet hours:', error);

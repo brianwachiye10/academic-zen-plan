@@ -605,10 +605,6 @@ export type Database = {
           created_at: string
           daily_digest: boolean
           id: string
-          quiet_hours_enabled: boolean
-          quiet_hours_end: string
-          quiet_hours_start: string
-          quiet_hours_timezone: string | null
           updated_at: string
           user_id: string
         }
@@ -623,10 +619,6 @@ export type Database = {
           created_at?: string
           daily_digest?: boolean
           id?: string
-          quiet_hours_enabled?: boolean
-          quiet_hours_end?: string
-          quiet_hours_start?: string
-          quiet_hours_timezone?: string | null
           updated_at?: string
           user_id: string
         }
@@ -640,71 +632,10 @@ export type Database = {
           created_at?: string
           daily_digest?: boolean
           id?: string
-          quiet_hours_enabled?: boolean
-          quiet_hours_end?: string
-          quiet_hours_start?: string
-          quiet_hours_timezone?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: []
-      }
-      planned_study_sessions: {
-        Row: {
-          assignment_id: string | null
-          course_id: string | null
-          created_at: string
-          duration_minutes: number
-          end_time: string
-          id: string
-          source: string
-          start_time: string
-          status: string
-          title: string
-          user_id: string
-        }
-        Insert: {
-          assignment_id?: string | null
-          course_id?: string | null
-          created_at?: string
-          duration_minutes: number
-          end_time: string
-          id?: string
-          source?: string
-          start_time: string
-          status?: string
-          title: string
-          user_id: string
-        }
-        Update: {
-          assignment_id?: string | null
-          course_id?: string | null
-          created_at?: string
-          duration_minutes?: number
-          end_time?: string
-          id?: string
-          source?: string
-          start_time?: string
-          status?: string
-          title?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "planned_study_sessions_assignment_id_fkey"
-            columns: ["assignment_id"]
-            isOneToOne: false
-            referencedRelation: "assignments"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "planned_study_sessions_course_id_fkey"
-            columns: ["course_id"]
-            isOneToOne: false
-            referencedRelation: "courses"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       push_subscriptions: {
         Row: {

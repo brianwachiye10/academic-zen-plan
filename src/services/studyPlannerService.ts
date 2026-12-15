@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { featureSupabase as supabase } from "@/integrations/supabase/featureClient";
 import { DataService } from "@/services/dataService";
 import type { Assignment } from "@/types";
 import type { TimetableEntry } from "@/services/timetableService";
@@ -9,6 +9,11 @@ import {
 
 export type PlannedSessionStatus = "pending" | "completed" | "missed";
 export type PlannedSessionSource = "manual" | "auto_suggested";
+
+export function isPlannedStudySessionsUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return false;
+  return ["42P01", "PGRST205"].includes(String(error.code));
+}
 
 export interface PlannedStudySession {
   id: string;
@@ -49,15 +54,20 @@ async function getCurrentUserId(): Promise<string> {
 }
 
 export async function getPlannedStudySessions(): Promise<PlannedStudySession[]> {
-  const userId = await getCurrentUserId();
-  const { data, error } = await supabase
-    .from("planned_study_sessions")
-    .select("*")
-    .eq("user_id", userId)
-    .order("start_time", { ascending: true });
+  try {
+    const userId = await getCurrentUserId();
+    const { data, error } = await supabase
+      .from("planned_study_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("start_time", { ascending: true });
 
-  if (error) throw error;
-  return data as PlannedStudySession[];
+    if (error) throw error;
+    return data as PlannedStudySession[];
+  } catch (error) {
+    console.warn("Planned study sessions are unavailable; continuing with an empty schedule:", error);
+    return [];
+  }
 }
 
 export async function createPlannedStudySessions(
@@ -93,33 +103,46 @@ export async function updatePlannedStudySession(
 
 export async function getStudySchedulerContext(): Promise<StudySchedulerContext> {
   const userId = await getCurrentUserId();
-  const [assignments, timetableResult, preferencesResult] = await Promise.all([
+  const loadQuietHours = async (): Promise<QuietHoursPreferences> => {
+    try {
+      const { data, error } = await supabase
+        .from("notification_preferences")
+        .select("quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (error) {
+        console.warn("Quiet Hours preferences unavailable; using default schedule:", error);
+        return DEFAULT_QUIET_HOURS;
+      }
+      if (!data) return DEFAULT_QUIET_HOURS;
+      return {
+        quiet_hours_enabled: data.quiet_hours_enabled,
+        quiet_hours_start: data.quiet_hours_start,
+        quiet_hours_end: data.quiet_hours_end,
+        quiet_hours_timezone: data.quiet_hours_timezone,
+      };
+    } catch (error) {
+      console.warn("Quiet Hours preferences unavailable; using default schedule:", error);
+      return DEFAULT_QUIET_HOURS;
+    }
+  };
+
+  const [assignments, timetableResult, quietHours] = await Promise.all([
     DataService.getAssignments(),
     supabase
       .from("timetable_entries")
       .select("*")
       .eq("user_id", userId),
-    supabase
-      .from("notification_preferences")
-      .select("quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone")
-      .eq("user_id", userId)
-      .maybeSingle(),
+    loadQuietHours(),
   ]);
 
   if (timetableResult.error) throw timetableResult.error;
-  if (preferencesResult.error) throw preferencesResult.error;
 
   return {
     assignments,
     timetable: timetableResult.data,
-    quietHours: preferencesResult.data
-      ? {
-          quiet_hours_enabled: preferencesResult.data.quiet_hours_enabled,
-          quiet_hours_start: preferencesResult.data.quiet_hours_start,
-          quiet_hours_end: preferencesResult.data.quiet_hours_end,
-          quiet_hours_timezone: preferencesResult.data.quiet_hours_timezone,
-        }
-      : DEFAULT_QUIET_HOURS,
+    quietHours,
   };
 }
 

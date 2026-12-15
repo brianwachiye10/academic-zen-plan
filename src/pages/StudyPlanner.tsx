@@ -20,11 +20,29 @@ import {
   createPlannedStudySessions,
   getPlannedStudySessions,
   getStudySchedulerContext,
+  isPlannedStudySessionsUnavailable,
   PlannedStudySession,
   updatePlannedStudySession,
 } from '@/services/studyPlannerService';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { PullToRefreshIndicator } from '@/components/PullToRefresh';
+
+function showPlannedSessionError(title: string, error: unknown) {
+  if (isPlannedStudySessionsUnavailable(error)) {
+    console.warn(`${title}: planned study sessions table is unavailable`, error);
+    toast({
+      title: 'Study session scheduling will be available once the database migration finishes applying.',
+    });
+    return;
+  }
+
+  console.error(title, error);
+  toast({
+    title,
+    description: error instanceof Error ? error.message : 'Please try again.',
+    variant: 'destructive',
+  });
+}
 
 export default function StudyPlanner() {
   const [courses, setCourses] = useState<Awaited<ReturnType<typeof DataService.getCourses>>>([]);
@@ -359,13 +377,8 @@ export default function StudyPlanner() {
      setManualSession({ title: '', courseId: '', startTime: '', durationMinutes: 45 });
      toast({ title: 'Study session added' });
     } catch (error) {
-     console.error('Error creating planned study session:', error);
      setPlannedSessions(previousSessions);
-     toast({
-       title: 'Unable to add study session',
-       description: error instanceof Error ? error.message : 'Please try again.',
-       variant: 'destructive',
-     });
+     showPlannedSessionError('Unable to add study session', error);
     } finally {
      setSavingManualSession(false);
     }
@@ -412,12 +425,7 @@ export default function StudyPlanner() {
        throw error;
      }
     } catch (error) {
-     console.error('Error auto-fitting study sessions:', error);
-     toast({
-       title: 'Unable to auto-fit study sessions',
-       description: error instanceof Error ? error.message : 'Please try again.',
-       variant: 'destructive',
-     });
+     showPlannedSessionError('Unable to auto-fit study sessions', error);
     } finally {
      setScheduling(false);
     }
@@ -437,13 +445,8 @@ export default function StudyPlanner() {
        title: status === 'completed' ? 'Study session completed' : 'Session marked missed',
      });
     } catch (error) {
-     console.error('Error updating planned study session:', error);
      setPlannedSessions(previousSessions);
-     toast({
-       title: 'Unable to update study session',
-       description: error instanceof Error ? error.message : 'Please try again.',
-       variant: 'destructive',
-     });
+     showPlannedSessionError('Unable to update study session', error);
     }
   };
 
@@ -495,12 +498,7 @@ export default function StudyPlanner() {
        description: `${reschedules.length} session${reschedules.length === 1 ? '' : 's'} moved to the next available gap.`,
      });
     } catch (error) {
-     console.error('Error rescheduling missed sessions:', error);
-     toast({
-       title: 'Unable to reschedule missed sessions',
-       description: error instanceof Error ? error.message : 'Please try again.',
-       variant: 'destructive',
-     });
+     showPlannedSessionError('Unable to reschedule missed sessions', error);
     } finally {
      setRescheduling(false);
     }
