@@ -4,6 +4,7 @@ import { BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Toolti
 import { getExpenseHistory } from '@/services/expenseService';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, parseISO } from 'date-fns';
 
+import { formatKES } from '@/lib/currency';
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary))', 'hsl(var(--accent))', 'hsl(var(--success))', 'hsl(var(--warning))', 'hsl(var(--destructive))'];
 
 export const ExpenseChart = () => {
@@ -96,7 +97,7 @@ export const ExpenseChart = () => {
                 border: '1px solid hsl(var(--border))',
                 borderRadius: '8px'
               }}
-              formatter={(value: any) => [`KES ${Number(value).toFixed(2)}`, 'Amount']}
+              formatter={(value: any) => [formatKES(Number(value)), 'Amount']}
             />
             <Bar dataKey="amount" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
           </BarChart>
@@ -127,7 +128,7 @@ export const ExpenseChart = () => {
                 border: '1px solid hsl(var(--border))',
                 borderRadius: '8px'
               }}
-              formatter={(value: any) => [`KES ${Number(value).toFixed(2)}`, 'Total']}
+              formatter={(value: any) => [formatKES(Number(value)), 'Total']}
             />
           </PieChart>
         </ResponsiveContainer>

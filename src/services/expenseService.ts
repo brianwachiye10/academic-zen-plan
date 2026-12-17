@@ -85,27 +85,8 @@ export const recordExpense = async (expense: ExpenseRecord): Promise<void> => {
 
     if (participantsError) throw participantsError;
 
-    // 4. Create debts for each participant who owes money
-    const paidByName = expense.paidBy || 'You';
-    const debtsToCreate = expense.participants
-      .filter(p => p.name !== paidByName && p.amount > 0)
-      .map(p => ({
-        user_id: user.id,
-        person_name: p.name,
-        amount: p.amount,
-        original_amount: p.amount,
-        description: `From shared expense: ${expense.description || expense.category}`,
-        status: 'pending',
-        is_owed_to_me: paidByName === 'You'
-      }));
-
-    if (debtsToCreate.length > 0) {
-      const { error: debtsError } = await supabase
-        .from('debts')
-        .insert(debtsToCreate);
-
-      if (debtsError) throw debtsError;
-    }
+    // Mirror debts are created by the create_debts_from_split trigger on
+    // split_participants. Inserting them here as well duplicated every debt.
   }
 };
 
@@ -196,29 +177,25 @@ export const deleteExpenseSplit = async (splitId: string): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('Not authenticated');
 
-  // First, delete all participants (this will cascade through triggers)
+  const { data: split } = await supabase
+    .from('expense_splits')
+    .select('transaction_id')
+    .eq('id', splitId)
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   const { error: participantsError } = await supabase
     .from('split_participants')
     .delete()
     .eq('split_id', splitId);
-
   if (participantsError) throw participantsError;
 
-  // Then delete the split itself
   const { error: splitError } = await supabase
     .from('expense_splits')
     .delete()
     .eq('id', splitId)
     .eq('user_id', user.id);
-
   if (splitError) throw splitError;
-
-  // Optionally delete the transaction if it exists
-  const { data: split } = await supabase
-    .from('expense_splits')
-    .select('transaction_id')
-    .eq('id', splitId)
-    .maybeSingle();
 
   if (split?.transaction_id) {
     await supabase

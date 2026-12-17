@@ -2,6 +2,7 @@ import { Card } from '@/components/ui/card';
 import { Debt } from '@/services/debtService';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 
+import { formatKES, formatKESCompact } from '@/lib/currency';
 interface DebtVisualizationProps {
   debts: Debt[];
 }
@@ -93,7 +94,7 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
                 cx="50%"
                 cy="50%"
                 labelLine={false}
-                label={(entry) => `${entry.name}: KES ${entry.value.toFixed(0)}`}
+                label={(entry) => `${entry.name}: ${formatKESCompact(entry.value)}`}
                 outerRadius={80}
                 fill="#8884d8"
                 dataKey="value"
@@ -102,7 +103,7 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
-              <Tooltip formatter={(value: number) => `KES ${value.toFixed(2)}`} />
+              <Tooltip formatter={(value: number) => formatKES(value)} />
             </PieChart>
           </ResponsiveContainer>
         </Card>
@@ -143,7 +144,7 @@ export const DebtVisualization = ({ debts }: DebtVisualizationProps) => {
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" tick={{ fontSize: 12 }} />
               <YAxis tick={{ fontSize: 12 }} />
-              <Tooltip formatter={(value: number) => `KES ${value.toFixed(2)}`} />
+              <Tooltip formatter={(value: number) => formatKES(value)} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               <Bar dataKey="value" fill={COLORS.primary} name="Amount (KES)" />
             </BarChart>

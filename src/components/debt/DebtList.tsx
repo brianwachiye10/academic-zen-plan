@@ -10,6 +10,7 @@ import { Trash2, Search, DollarSign } from 'lucide-react';
 import { toast } from 'sonner';
 import { SettleDebtDialog } from './SettleDebtDialog';
 
+import { formatKES } from '@/lib/currency';
 interface DebtListProps {
   debts: Debt[];
   onUpdate: () => void;
@@ -117,11 +118,11 @@ export const DebtList = ({ debts, onUpdate }: DebtListProps) => {
                     <div className="flex items-center gap-1">
                       <DollarSign size={14} className="shrink-0" />
                       <span className="font-semibold">
-                        KES {Number(debt.amount).toFixed(2)}
+                        {formatKES(Number(debt.amount))}
                       </span>
                       {debt.status !== 'pending' && (
                         <span className="text-muted-foreground">
-                          / {Number(debt.original_amount).toFixed(2)}
+                          / {formatKES(Number(debt.original_amount))}
                         </span>
                       )}
                     </div>

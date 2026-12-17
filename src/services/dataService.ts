@@ -258,15 +258,16 @@ export const getTransactions = async (): Promise<Transaction[]> => {
 
 export const saveTransaction = async (transaction: Transaction): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
   
   const transactionData = {
     id: transaction.id,
-    user_id: user?.id,
+    user_id: user.id,
     amount: transaction.amount,
     type: transaction.type,
     category: transaction.category,
     description: transaction.description,
-    date: transaction.date.toISOString()
+    date: new Date(transaction.date).toISOString()
   };
 
   const { error } = await supabase
@@ -301,7 +302,7 @@ export const getBudgets = async (): Promise<MonthlyBudget[]> => {
     
     return {
       id: b.id,
-      month: new Date(b.month),
+      month: parseBudgetMonth(b.month),
       categories: categories,
       totalIncome: totalBudgeted,
       totalExpenses: totalSpent,
@@ -310,18 +311,37 @@ export const getBudgets = async (): Promise<MonthlyBudget[]> => {
   });
 };
 
+// Budgets are keyed per user per calendar month ("yyyy-MM"). Older rows stored a
+// full ISO timestamp, so reads accept both and writes replace any row for that month.
+const budgetMonthKey = (month: Date): string =>
+  `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, '0')}`;
+
+const parseBudgetMonth = (value: string): Date => {
+  const m = /^(\d{4})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date(value);
+};
+
 export const saveBudget = async (budget: MonthlyBudget): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
-  
+  if (!user) throw new Error('Not authenticated');
+
+  const key = budgetMonthKey(budget.month);
+
+  const { error: deleteError } = await supabase
+    .from('monthly_budgets')
+    .delete()
+    .eq('user_id', user.id)
+    .like('month', `${key}%`);
+  if (deleteError) throw deleteError;
+
   const { error } = await supabase
     .from('monthly_budgets')
-    .upsert([{
-      id: budget.id,
-      user_id: user?.id,
-      month: budget.month.toISOString(),
+    .insert([{
+      user_id: user.id,
+      month: key,
       categories: budget.categories as any
     }]);
-  
+
   if (error) throw error;
 };
 
@@ -347,6 +367,7 @@ export const getFinancialGoals = async (): Promise<FinancialGoal[]> => {
 
 export const saveFinancialGoal = async (goal: FinancialGoal): Promise<void> => {
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error('Not authenticated');
   
   const { error } = await supabase
     .from('financial_goals')

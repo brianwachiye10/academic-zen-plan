@@ -19,6 +19,7 @@ import { getExpenseHistory, deleteExpenseSplit } from '@/services/expenseService
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
+import { formatKES } from '@/lib/currency';
 export const ExpenseHistory = () => {
   const [expenses, setExpenses] = useState<any[]>([]);
   const [filteredExpenses, setFilteredExpenses] = useState<any[]>([]);
@@ -161,7 +162,7 @@ export const ExpenseHistory = () => {
                 <div className="flex items-start gap-2 flex-shrink-0">
                   <div className="text-right">
                     <p className="text-lg font-bold">
-                      KES {Number(expense.total_amount).toFixed(2)}
+                      {formatKES(Number(expense.total_amount))}
                     </p>
                     <Badge variant={expense.is_shared ? "default" : "outline"} className="text-xs">
                       {expense.split_method === 'equal' ? 'Equal Split' : 'Custom Split'}
@@ -185,7 +186,7 @@ export const ExpenseHistory = () => {
                       <div key={participant.id} className="flex items-center gap-1 text-xs bg-muted px-2 py-1 rounded">
                         <span>{participant.participant_name}</span>
                         <span className="text-muted-foreground">
-                          - KES {Number(participant.amount_owed).toFixed(2)}
+                          - {formatKES(Number(participant.amount_owed))}
                         </span>
                         {participant.is_settled && (
                           <Badge variant="outline" className="ml-1 text-xs bg-success/10 text-success">

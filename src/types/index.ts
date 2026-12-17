@@ -116,6 +116,9 @@ export interface ExpenseSplit {
   is_shared: boolean;
   split_method: SplitMethod;
   total_amount: number;
+  /** Who fronted the money. null / 'You' means the current user paid. */
+  paid_by?: string | null;
+  notes?: string | null;
   participants: SplitParticipant[];
   created_at: Date;
 }

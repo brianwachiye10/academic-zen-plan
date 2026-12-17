@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 import { Transaction, ExpenseSplit, Settlement } from '@/types';
 
+import { formatKES } from '@/lib/currency';
 // CSV Export Functions
 export function exportTransactionsToCSV(transactions: Transaction[], fileName: string = 'transactions.csv') {
   const headers = ['Date', 'Type', 'Category', 'Description', 'Amount (KES)', 'Payment Method', 'Shared'];
@@ -102,9 +103,9 @@ export async function exportTransactionsToPDF(transactions: Transaction[], fileN
     .reduce((sum, t) => sum + t.amount, 0);
   const netBalance = totalIncome - totalExpenses;
   
-  doc.text(`Total Income: KES ${totalIncome.toFixed(2)}`, 14, 36);
-  doc.text(`Total Expenses: KES ${totalExpenses.toFixed(2)}`, 14, 42);
-  doc.text(`Net Balance: KES ${netBalance.toFixed(2)}`, 14, 48);
+  doc.text(`Total Income: ${formatKES(totalIncome)}`, 14, 36);
+  doc.text(`Total Expenses: ${formatKES(totalExpenses)}`, 14, 42);
+  doc.text(`Net Balance: ${formatKES(netBalance)}`, 14, 48);
 
   // Table
   const tableData = transactions.map(t => [
@@ -112,7 +113,7 @@ export async function exportTransactionsToPDF(transactions: Transaction[], fileN
     t.type,
     t.category,
     t.description,
-    `KES ${t.amount.toFixed(2)}`,
+    formatKES(t.amount),
     t.paymentMethod,
     t.isShared ? 'Shared' : 'Personal'
   ]);
@@ -155,8 +156,8 @@ export async function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName:
     return sum + split.participants.reduce((pSum, p) => pSum + (p.amount_owed - p.amount_paid), 0);
   }, 0);
   
-  doc.text(`Total Split Amount: KES ${totalAmount.toFixed(2)}`, 14, 36);
-  doc.text(`Total Outstanding: KES ${totalOwed.toFixed(2)}`, 14, 42);
+  doc.text(`Total Split Amount: ${formatKES(totalAmount)}`, 14, 36);
+  doc.text(`Total Outstanding: ${formatKES(totalOwed)}`, 14, 42);
 
   // Table
   const tableData: string[][] = [];
@@ -164,11 +165,11 @@ export async function exportExpenseSplitsToPDF(splits: ExpenseSplit[], fileName:
     split.participants.forEach((p, index) => {
       tableData.push([
         index === 0 ? format(new Date(split.created_at), 'MMM d, yyyy') : '',
-        index === 0 ? `KES ${split.total_amount.toFixed(2)}` : '',
+        index === 0 ? formatKES(split.total_amount) : '',
         index === 0 ? split.split_method : '',
         p.participant_name,
-        `KES ${p.amount_owed.toFixed(2)}`,
-        `KES ${p.amount_paid.toFixed(2)}`,
+        formatKES(p.amount_owed),
+        formatKES(p.amount_paid),
         p.is_settled ? 'Settled' : 'Outstanding'
       ]);
     });
@@ -208,14 +209,14 @@ export async function exportSettlementsToPDF(settlements: Settlement[], fileName
   
   // Total settled
   const totalSettled = settlements.reduce((sum, s) => sum + s.amount, 0);
-  doc.text(`Total Payments Received: KES ${totalSettled.toFixed(2)}`, 14, 36);
+  doc.text(`Total Payments Received: ${formatKES(totalSettled)}`, 14, 36);
 
   // Table
   const tableData = settlements.map(s => [
     format(new Date(s.settlement_date), 'MMM d, yyyy'),
     s.payer_name,
     s.payee_name,
-    `KES ${s.amount.toFixed(2)}`,
+    formatKES(s.amount),
     s.payment_method || 'N/A',
     s.notes || ''
   ]);
@@ -266,11 +267,11 @@ export async function exportFullReportToPDF(
   doc.setFontSize(14);
   doc.text('Financial Summary', 14, 55);
   doc.setFontSize(11);
-  doc.text(`Total Income: KES ${totalIncome.toFixed(2)}`, 20, 65);
-  doc.text(`Total Expenses: KES ${totalExpenses.toFixed(2)}`, 20, 72);
-  doc.text(`Net Balance: KES ${(totalIncome - totalExpenses).toFixed(2)}`, 20, 79);
-  doc.text(`Outstanding Balances: KES ${totalOwed.toFixed(2)}`, 20, 86);
-  doc.text(`Total Settlements: KES ${totalSettled.toFixed(2)}`, 20, 93);
+  doc.text(`Total Income: ${formatKES(totalIncome)}`, 20, 65);
+  doc.text(`Total Expenses: ${formatKES(totalExpenses)}`, 20, 72);
+  doc.text(`Net Balance: ${formatKES((totalIncome - totalExpenses))}`, 20, 79);
+  doc.text(`Outstanding Balances: ${formatKES(totalOwed)}`, 20, 86);
+  doc.text(`Total Settlements: ${formatKES(totalSettled)}`, 20, 93);
   
   // Recent Transactions
   doc.addPage();
@@ -282,7 +283,7 @@ export async function exportFullReportToPDF(
     t.type,
     t.category,
     t.description.length > 30 ? t.description.substring(0, 27) + '...' : t.description,
-    `${t.amount.toFixed(2)}`
+    t.amount.toLocaleString('en-KE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   ]);
 
   autoTable(doc, {

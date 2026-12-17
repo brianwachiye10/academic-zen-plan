@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Users, TrendingUp, TrendingDown } from 'lucide-react';
 import { useFinancialData } from '@/hooks/useFinancialData';
 
+import { formatKES } from '@/lib/currency';
 export const RoommateBalances = () => {
   const { roommateBalances: balances, loading } = useFinancialData();
 
@@ -50,7 +51,7 @@ export const RoommateBalances = () => {
                   <TrendingDown size={16} className="text-destructive flex-shrink-0" />
                 )}
                 <p className={`text-lg font-bold ${balance.total_owed >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  KES {Math.abs(balance.total_owed).toFixed(2)}
+                  {formatKES(Math.abs(balance.total_owed))}
                 </p>
               </div>
               <p className="text-xs text-muted-foreground mt-1">

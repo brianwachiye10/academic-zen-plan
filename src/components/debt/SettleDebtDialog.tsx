@@ -6,8 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DollarSign } from 'lucide-react';
 import { Debt } from '@/services/debtService';
-import { useFinancialData } from '@/hooks/useFinancialData';
+import { settleDebtWithSync } from '@/services/balanceService';
+import { toast } from '@/hooks/use-toast';
 
+import { formatKES } from '@/lib/currency';
 interface SettleDebtDialogProps {
   debt: Debt;
   onSuccess: () => void;
@@ -21,7 +23,6 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
     notes: ''
   });
   const [loading, setLoading] = useState(false);
-  const { settleDebt } = useFinancialData();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,8 +35,8 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
     }
 
     try {
-      await settleDebt(
-        debt.id,
+      await settleDebtWithSync(
+        debt,
         amount,
         formData.payment_method || undefined,
         formData.notes || undefined
@@ -44,8 +45,10 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
       setOpen(false);
       setFormData({ amount: '', payment_method: '', notes: '' });
       onSuccess();
+      toast({ title: 'Payment recorded' });
     } catch (error) {
-      // Error handling is done in the hook
+      console.error('Error settling debt:', error);
+      toast({ title: 'Failed to record payment', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -59,13 +62,13 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
           Settle
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto touch-manipulation">
         <DialogHeader>
           <DialogTitle className="text-lg md:text-xl">Record Payment</DialogTitle>
         </DialogHeader>
         <div className="mb-3 md:mb-4 p-3 bg-muted rounded-lg">
           <p className="text-xs md:text-sm text-muted-foreground">Outstanding Amount</p>
-          <p className="text-lg md:text-xl font-bold">KES {Number(debt.amount).toFixed(2)}</p>
+          <p className="text-lg md:text-xl font-bold">{formatKES(Number(debt.amount))}</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-3 md:space-y-4">
           <div>
@@ -82,7 +85,7 @@ export const SettleDebtDialog = ({ debt, onSuccess }: SettleDebtDialogProps) => 
               required
             />
             <p className="text-xs text-muted-foreground mt-1">
-              Maximum: KES {Number(debt.amount).toFixed(2)}
+              Maximum: {formatKES(Number(debt.amount))}
             </p>
           </div>
 

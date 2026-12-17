@@ -57,7 +57,7 @@ export const AddDebtDialog = ({ onSuccess }: AddDebtDialogProps) => {
           Record Debt
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto touch-manipulation">
         <DialogHeader>
           <DialogTitle className="text-lg md:text-xl">Record New Debt</DialogTitle>
         </DialogHeader>

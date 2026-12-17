@@ -169,6 +169,15 @@ All colors MUST be HSL.
 }
 
 @layer utilities {
+  /* Hide scrollbars on horizontally scrollable pill rows (e.g. Budget tabs on mobile) */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Grid pattern */
   .bg-grid-pattern {
     background-image: 

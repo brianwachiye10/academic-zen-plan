@@ -2,6 +2,7 @@ import { Card } from '@/components/ui/card';
 import { TrendingUp, TrendingDown, DollarSign, CheckCircle, Clock } from 'lucide-react';
 import { DebtSummary } from '@/services/debtService';
 
+import { formatKES } from '@/lib/currency';
 interface DebtDashboardProps {
   summary: DebtSummary;
 }
@@ -15,7 +16,7 @@ export const DebtDashboard = ({ summary }: DebtDashboardProps) => {
           <TrendingUp className="text-success" size={18} />
         </div>
         <p className="text-xl md:text-2xl font-bold text-success">
-          KES {summary.totalOwedToMe.toFixed(2)}
+          {formatKES(summary.totalOwedToMe)}
         </p>
       </Card>
 
@@ -25,7 +26,7 @@ export const DebtDashboard = ({ summary }: DebtDashboardProps) => {
           <TrendingDown className="text-destructive" size={18} />
         </div>
         <p className="text-xl md:text-2xl font-bold text-destructive">
-          KES {summary.totalIOwe.toFixed(2)}
+          {formatKES(summary.totalIOwe)}
         </p>
       </Card>
 
@@ -38,7 +39,7 @@ export const DebtDashboard = ({ summary }: DebtDashboardProps) => {
           />
         </div>
         <p className={`text-xl md:text-2xl font-bold ${summary.netBalance >= 0 ? "text-success" : "text-destructive"}`}>
-          KES {Math.abs(summary.netBalance).toFixed(2)}
+          {formatKES(Math.abs(summary.netBalance))}
         </p>
         <p className="text-xs text-muted-foreground mt-1">
           {summary.netBalance >= 0 ? 'In your favor' : 'You owe more'}
