@@ -157,6 +157,8 @@ export default function StudyTimer() {
     return () => {
       if (interval) clearInterval(interval);
     };
+  // handleTimerComplete intentionally manages its own latest timer state.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, minutes, seconds]);
 
   const handleTimerComplete = () => {

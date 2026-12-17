@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -72,20 +72,21 @@ export const RecordExpenseDialog = ({ onSuccess }: RecordExpenseDialogProps) => 
     setParticipants(updated);
   };
 
-  const calculateEqualSplit = () => {
+  const calculateEqualSplit = useCallback(() => {
     const amount = parseFloat(formData.amount);
     if (isNaN(amount) || participants.length === 0) return;
 
     const perPerson = amount / participants.length;
-    const updated = participants.map(p => ({ ...p, amount: perPerson }));
-    setParticipants(updated);
-  };
+    setParticipants(current =>
+      current.map(participant => ({ ...participant, amount: perPerson }))
+    );
+  }, [formData.amount, participants.length]);
 
   useEffect(() => {
     if (formData.splitMethod === 'equal' && participants.length > 0) {
       calculateEqualSplit();
     }
-  }, [formData.amount, participants.length, formData.splitMethod]);
+  }, [calculateEqualSplit, formData.splitMethod, participants.length]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

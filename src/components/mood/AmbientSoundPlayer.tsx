@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMood } from '@/contexts/MoodContext';
 import type { MoodState } from '@/contexts/MoodContext';
 
@@ -41,28 +41,32 @@ export function AmbientSoundPlayer() {
   const oscillatorsRef = useRef<OscillatorNode[]>([]);
   const gainNodeRef = useRef<GainNode | null>(null);
   const filterNodeRef = useRef<BiquadFilterNode | null>(null);
+  const ambientVolumeRef = useRef(ambientVolume);
   const [isPlaying, setIsPlaying] = useState(false);
+  ambientVolumeRef.current = ambientVolume;
 
   // Initialize audio context
-  const initAudio = () => {
+  const initAudio = useCallback(() => {
     if (!audioContextRef.current) {
       audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
     }
     return audioContextRef.current;
-  };
+  }, []);
 
   // Create ambient sound based on mood
-  const createAmbientSound = (ctx: AudioContext, config: typeof moodSoundConfigs[MoodState]) => {
+  const createAmbientSound = useCallback((ctx: AudioContext, config: typeof moodSoundConfigs[MoodState], volume: number) => {
     // Stop existing oscillators
     oscillatorsRef.current.forEach(osc => {
-      try { osc.stop(); } catch {}
+      try { osc.stop(); } catch {
+        // The oscillator may already have stopped.
+      }
     });
     oscillatorsRef.current = [];
 
     // Create master gain
     const masterGain = ctx.createGain();
     masterGain.gain.setValueAtTime(0, ctx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(config.gainLevel * ambientVolume, ctx.currentTime + 2);
+    masterGain.gain.linearRampToValueAtTime(config.gainLevel * volume, ctx.currentTime + 2);
     gainNodeRef.current = masterGain;
 
     // Create low-pass filter for warmth
@@ -99,7 +103,7 @@ export function AmbientSoundPlayer() {
 
     filter.connect(masterGain);
     masterGain.connect(ctx.destination);
-  };
+  }, []);
 
   // Start/stop ambient sound
   useEffect(() => {
@@ -108,7 +112,7 @@ export function AmbientSoundPlayer() {
       if (ctx.state === 'suspended') {
         ctx.resume();
       }
-      createAmbientSound(ctx, moodSoundConfigs[mood]);
+      createAmbientSound(ctx, moodSoundConfigs[mood], ambientVolumeRef.current);
       setIsPlaying(true);
     } else if (!isAmbientSoundEnabled && isPlaying) {
       // Fade out
@@ -119,14 +123,16 @@ export function AmbientSoundPlayer() {
         );
         setTimeout(() => {
           oscillatorsRef.current.forEach(osc => {
-            try { osc.stop(); } catch {}
+            try { osc.stop(); } catch {
+              // The oscillator may already have stopped.
+            }
           });
           oscillatorsRef.current = [];
           setIsPlaying(false);
         }, 1000);
       }
     }
-  }, [isAmbientSoundEnabled]);
+  }, [createAmbientSound, initAudio, isAmbientSoundEnabled, isPlaying, mood]);
 
   // Update sound when mood changes
   useEffect(() => {
@@ -140,10 +146,10 @@ export function AmbientSoundPlayer() {
       }
 
       setTimeout(() => {
-        createAmbientSound(ctx, config);
+        createAmbientSound(ctx, config, ambientVolumeRef.current);
       }, 1000);
     }
-  }, [mood]);
+  }, [createAmbientSound, isPlaying, mood]);
 
   // Update volume
   useEffect(() => {
@@ -154,13 +160,15 @@ export function AmbientSoundPlayer() {
         audioContextRef.current.currentTime + 0.5
       );
     }
-  }, [ambientVolume, mood]);
+  }, [ambientVolume, isPlaying, mood]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       oscillatorsRef.current.forEach(osc => {
-        try { osc.stop(); } catch {}
+        try { osc.stop(); } catch {
+          // The oscillator may already have stopped.
+        }
       });
       if (audioContextRef.current) {
         audioContextRef.current.close();

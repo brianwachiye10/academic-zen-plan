@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -15,23 +15,19 @@ export const AchievementsSection = () => {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [userAchievements, setUserAchievements] = useState<UserAchievement[]>([]);
 
-  useEffect(() => {
-    if (user) {
-      loadAchievements();
-    }
-  }, [user]);
+  const loadAchievements = useCallback(async () => {
+    if (!user) return;
 
-  const loadAchievements = async () => {
     try {
       setLoading(true);
       
       // Check and award any new achievements first
-      await achievementsService.checkAndAwardAchievements(user!.id);
+      await achievementsService.checkAndAwardAchievements(user.id);
       
       // Then fetch all data
       const [allAchievements, userProgress] = await Promise.all([
         achievementsService.getAllAchievements(),
-        achievementsService.getUserAchievements(user!.id)
+        achievementsService.getUserAchievements(user.id)
       ]);
 
       setAchievements(allAchievements);
@@ -46,7 +42,13 @@ export const AchievementsSection = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast, user]);
+
+  useEffect(() => {
+    if (user) {
+      loadAchievements();
+    }
+  }, [loadAchievements, user]);
 
   const getUserAchievement = (achievementId: string) => {
     return userAchievements.find(ua => ua.achievement_id === achievementId);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -32,10 +32,6 @@ export const ExpenseHistory = () => {
     loadExpenses();
   }, []);
 
-  useEffect(() => {
-    filterExpenses();
-  }, [expenses, searchTerm, typeFilter]);
-
   const loadExpenses = async () => {
     try {
       const data = await getExpenseHistory();
@@ -47,7 +43,7 @@ export const ExpenseHistory = () => {
     }
   };
 
-  const filterExpenses = () => {
+  const filterExpenses = useCallback(() => {
     let filtered = [...expenses];
 
     if (searchTerm) {
@@ -64,7 +60,11 @@ export const ExpenseHistory = () => {
     }
 
     setFilteredExpenses(filtered);
-  };
+  }, [expenses, searchTerm, typeFilter]);
+
+  useEffect(() => {
+    filterExpenses();
+  }, [filterExpenses]);
 
   const handleDeleteClick = (expenseId: string) => {
     setExpenseToDelete(expenseId);

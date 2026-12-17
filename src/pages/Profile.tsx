@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -40,19 +40,14 @@ const Profile = () => {
     locationsCount: 0
   });
 
-  useEffect(() => {
-    if (user) {
-      fetchProfile();
-      fetchUserStats();
-    }
-  }, [user]);
+  const fetchProfile = useCallback(async () => {
+    if (!user) return;
 
-  const fetchProfile = async () => {
     try {
       const { data, error } = await supabase
         .from('user_profiles')
         .select('*')
-        .eq('user_id', user?.id)
+        .eq('user_id', user.id)
         .single();
 
       if (error && error.code !== 'PGRST116') {
@@ -74,15 +69,17 @@ const Profile = () => {
         variant: 'destructive'
       });
     }
-  };
+  }, [toast, user]);
 
-  const fetchUserStats = async () => {
+  const fetchUserStats = useCallback(async () => {
+    if (!user) return;
+
     try {
       const [coursesResult, assignmentsResult, studySessionsResult, locationsResult] = await Promise.all([
-        supabase.from('courses').select('id', { count: 'exact' }).eq('user_id', user?.id),
-        supabase.from('assignments').select('id, status', { count: 'exact' }).eq('user_id', user?.id),
-        supabase.from('study_sessions').select('duration').eq('user_id', user?.id),
-        supabase.from('locations').select('id', { count: 'exact' }).eq('user_id', user?.id)
+        supabase.from('courses').select('id', { count: 'exact' }).eq('user_id', user.id),
+        supabase.from('assignments').select('id, status', { count: 'exact' }).eq('user_id', user.id),
+        supabase.from('study_sessions').select('duration').eq('user_id', user.id),
+        supabase.from('locations').select('id', { count: 'exact' }).eq('user_id', user.id)
       ]);
 
       const completedCount = assignmentsResult.data?.filter(a => a.status === 'completed').length || 0;
@@ -98,7 +95,14 @@ const Profile = () => {
     } catch (error: any) {
       console.error('Error fetching stats:', error);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      fetchProfile();
+      fetchUserStats();
+    }
+  }, [fetchProfile, fetchUserStats, user]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     try {
