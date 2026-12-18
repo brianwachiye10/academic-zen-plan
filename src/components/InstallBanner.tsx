@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Download, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePWA } from '@/hooks/usePWA';
@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils';
 
 export function InstallBanner() {
   const { isInstalled, canPromptInstall, promptInstall } = usePWA();
-  const [dismissed, setDismissed] = useState(false);
+  // showBanner = mounted in the DOM; expanded = open (drives the height animation).
   const [showBanner, setShowBanner] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const collapseTimer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => {
     // Check if banner was previously dismissed
@@ -22,10 +24,20 @@ export function InstallBanner() {
     }
   }, [isInstalled]);
 
+  // Mount collapsed, then expand on the next tick so the banner eases in
+  // instead of snapping the page content down.
+  useEffect(() => {
+    if (!showBanner) return;
+    const id = setTimeout(() => setExpanded(true), 30);
+    return () => clearTimeout(id);
+  }, [showBanner]);
+
+  useEffect(() => () => clearTimeout(collapseTimer.current), []);
+
   const handleDismiss = () => {
-    setDismissed(true);
     localStorage.setItem('install-banner-dismissed', Date.now().toString());
-    setTimeout(() => setShowBanner(false), 300);
+    setExpanded(false); // animate height to 0 first...
+    collapseTimer.current = setTimeout(() => setShowBanner(false), 300); // ...then unmount
   };
 
   const handleInstall = async () => {
@@ -39,12 +51,18 @@ export function InstallBanner() {
   if (!showBanner || isInstalled) return null;
 
   return (
+    // In-flow (not fixed): it lives inside <main>, so it sits beside the desktop sidebar,
+    // below the mobile header, and pushes the page content down instead of covering it.
+    // The grid-rows trick animates height 0 <-> auto without measuring.
     <div
+      role="region"
+      aria-label="Install AcademicHub"
       className={cn(
-        "fixed top-0 left-0 right-0 z-[60] transition-all duration-300 safe-area-top",
-        dismissed ? "opacity-0 -translate-y-full" : "opacity-100 translate-y-0"
+        "grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none",
+        expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
       )}
     >
+      <div className="min-h-0 overflow-hidden">
       <div className="bg-gradient-to-r from-primary to-accent p-3 md:p-4 shadow-lg">
         <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -75,12 +93,14 @@ export function InstallBanner() {
               onClick={handleDismiss}
               size="icon"
               variant="ghost"
+              aria-label="Dismiss install banner"
               className="text-white/80 hover:text-white hover:bg-white/20 h-9 w-9"
             >
               <X className="w-4 h-4" />
             </Button>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

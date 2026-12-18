@@ -6,12 +6,12 @@ import { PullToRefreshIndicator } from '@/components/PullToRefresh';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Course, Assignment, CalendarEvent } from '@/types';
+import { Course, Assignment, CalendarEvent, Transaction, MonthlyBudget } from '@/types';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { DataService } from '@/services/dataService';
 import { TimetableService, TimetableEntry } from '@/services/timetableService';
-import { getTransactions, getBudgets } from '@/lib/storage';
+import { formatKES } from '@/lib/currency';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -19,22 +19,35 @@ export default function Dashboard() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [todaysClasses, setTodaysClasses] = useState<TimetableEntry[]>([]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
   const [loading, setLoading] = useState(true);
   const today = new Date();
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [coursesData, assignmentsData, eventsData, classesData] = await Promise.all([
+      // Finance queries fall back to empty so a finance failure can't blank the rest of the dashboard.
+      const [coursesData, assignmentsData, eventsData, classesData, transactionsData, budgetsData] = await Promise.all([
         DataService.getCourses(),
         DataService.getAssignments(),
         DataService.getCalendarEvents(),
-        TimetableService.getTodaysClasses()
+        TimetableService.getTodaysClasses(),
+        DataService.getTransactions().catch((error): Transaction[] => {
+          console.error('Error loading transactions:', error);
+          return [];
+        }),
+        DataService.getBudgets().catch((error): MonthlyBudget[] => {
+          console.error('Error loading budgets:', error);
+          return [];
+        })
       ]);
       setCourses(coursesData);
       setAssignments(assignmentsData);
       setEvents(eventsData);
       setTodaysClasses(classesData);
+      setTransactions(transactionsData);
+      setBudgets(budgetsData);
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
@@ -58,7 +71,6 @@ export default function Dashboard() {
   const monthStart = startOfMonth(today);
   const monthEnd = endOfMonth(today);
 
-  const transactions = getTransactions();
   const monthTransactions = transactions.filter(t =>
     isWithinInterval(new Date(t.date), { start: monthStart, end: monthEnd })
   );
@@ -73,10 +85,15 @@ export default function Dashboard() {
 
   const netSavings = totalIncome - totalExpenses;
 
-  const budgets = getBudgets();
   const currentBudget = budgets.find(b => 
     format(new Date(b.month), 'yyyy-MM') === format(today, 'yyyy-MM')
   );
+
+  // Safe against a missing budget, malformed categories and division by zero.
+  const totalBudgeted = Object.values(currentBudget?.categories ?? {})
+    .reduce((sum, c) => sum + (Number(c?.budgeted) || 0), 0);
+  const budgetUsedPercent = totalBudgeted > 0 ? (totalExpenses / totalBudgeted) * 100 : 0;
+  const budgetUsedSafe = Number.isFinite(budgetUsedPercent) ? budgetUsedPercent : 0;
 
   // Get today's events
   const todayEvents = events.filter(event => 
@@ -441,33 +458,33 @@ export default function Dashboard() {
             <div className="grid grid-cols-3 gap-4">
               <div className="p-4 rounded-xl bg-success/10">
                 <p className="text-xs text-muted-foreground mb-1 font-medium">Income</p>
-                <p className="text-xl font-bold text-success">KSh {totalIncome.toFixed(0)}</p>
+                <p className="text-xl font-bold text-success">{formatKES(totalIncome)}</p>
               </div>
               <div className="p-4 rounded-xl bg-destructive/10">
                 <p className="text-xs text-muted-foreground mb-1 font-medium">Expenses</p>
-                <p className="text-xl font-bold text-destructive">KSh {totalExpenses.toFixed(0)}</p>
+                <p className="text-xl font-bold text-destructive">{formatKES(totalExpenses)}</p>
               </div>
               <div className={`p-4 rounded-xl ${netSavings >= 0 ? 'bg-success/10' : 'bg-destructive/10'}`}>
                 <p className="text-xs text-muted-foreground mb-1 font-medium">Balance</p>
                 <p className={`text-xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  KSh {Math.abs(netSavings).toFixed(0)}
+                  {formatKES(Math.abs(netSavings))}
                 </p>
               </div>
             </div>
 
-            {currentBudget && Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0) > 0 && (
+            {totalBudgeted > 0 && (
               <div className="mt-5 pt-5 border-t border-border/50">
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-sm font-medium">Budget Used</p>
                   <span className="text-sm font-semibold text-primary">
-                    {((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100).toFixed(0)}%
+                    {budgetUsedSafe.toFixed(0)}%
                   </span>
                 </div>
                 <div className="h-2.5 bg-muted rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all"
                     style={{ 
-                      width: `${Math.min((totalExpenses / Object.values(currentBudget.categories).reduce((sum, c) => sum + c.budgeted, 0)) * 100, 100)}%` 
+                      width: `${Math.min(budgetUsedSafe, 100)}%` 
                     }}
                   />
                 </div>

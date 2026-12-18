@@ -383,9 +383,6 @@ export function Layout({ children }: LayoutProps) {
       {/* Global Command Palette */}
       <CommandPalette />
 
-      {/* PWA Install Banner */}
-      <InstallBanner />
-
       {/* Desktop Sidebar */}
       <DesktopSidebar />
 
@@ -402,6 +399,8 @@ export function Layout({ children }: LayoutProps) {
           "pt-14 pb-20 md:pt-0 md:pb-0"
         )}
       >
+        {/* PWA Install Banner: in-flow so it never overlaps the header, sidebar or page titles */}
+        <InstallBanner />
         <div className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
           {children}
         </div>
