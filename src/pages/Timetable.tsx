@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { format, addDays, startOfWeek, isToday, isSameDay } from 'date-fns';
-import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check, CalendarDays, BookOpen, GraduationCap } from 'lucide-react';
+import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check, CalendarDays, BookOpen, GraduationCap, ClipboardList } from 'lucide-react';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
 import { PullToRefreshIndicator } from '@/components/PullToRefresh';
 import { Card } from '@/components/ui/card';
@@ -25,6 +25,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ExamSchedule } from '@/components/timetable/ExamSchedule';
 import { TimetableService, TimetableEntry, TimetableEntryInput } from '@/services/timetableService';
 import { DataService } from '@/services/dataService';
 import { Course } from '@/types';
@@ -43,6 +45,9 @@ export default function Timetable() {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useState<'weekly' | 'exams'>('weekly');
+  const [examRefreshKey, setExamRefreshKey] = useState(0);
+  const reduceMotion = useReducedMotion() ?? false;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState<TimetableEntry | null>(null);
   const [currentWeekStart, setCurrentWeekStart] = useState(startOfWeek(new Date()));
@@ -82,6 +87,7 @@ export default function Timetable() {
 
   const handleRefresh = useCallback(async () => {
     await loadData();
+    setExamRefreshKey(k => k + 1);
   }, []);
 
   const {
@@ -285,6 +291,58 @@ export default function Timetable() {
     >
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} />
       <div className="space-y-6 md:space-y-8 animate-fade-in" style={{ transform: `translateY(${pullDistance}px)` }}>
+        {/* View switcher: Weekly Classes | Exam Schedule */}
+        <div
+          role="tablist"
+          aria-label="Timetable view"
+          className="glass-strong grid grid-cols-2 gap-1 rounded-xl border border-border/50 p-1 sm:inline-grid sm:w-auto sm:min-w-[22rem]"
+        >
+          {([
+            { id: 'weekly', label: 'Weekly Classes', icon: CalendarDays },
+            { id: 'exams', label: 'Exam Schedule', icon: ClipboardList },
+          ] as const).map(tab => {
+            const active = view === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`timetable-tab-${tab.id}`}
+                aria-selected={active}
+                aria-controls={`timetable-panel-${tab.id}`}
+                onClick={() => setView(tab.id)}
+                className={cn(
+                  'relative flex min-h-[44px] touch-manipulation items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="timetable-view-pill"
+                    className="absolute inset-0 rounded-lg bg-primary shadow-md"
+                    transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
+                  />
+                )}
+                <tab.icon className="relative h-4 w-4" aria-hidden="true" />
+                <span className="relative">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {view === 'weekly' ? (
+            <motion.div
+              key="weekly"
+              role="tabpanel"
+              id="timetable-panel-weekly"
+              aria-labelledby="timetable-tab-weekly"
+              className="space-y-6 md:space-y-8"
+              initial={reduceMotion ? false : { opacity: 0, x: -16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, x: -16 }}
+              transition={{ duration: 0.2 }}
+            >
         {/* Hero Header */}
         <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-gradient-to-br from-primary/10 via-accent/5 to-background border border-border/50 p-4 md:p-8">
           <div className="absolute inset-0 bg-grid-pattern opacity-5" />
@@ -830,6 +888,22 @@ export default function Timetable() {
           </div>
         </Card>
       )}
+            </motion.div>
+          ) : (
+            <motion.div
+              key="exams"
+              role="tabpanel"
+              id="timetable-panel-exams"
+              aria-labelledby="timetable-tab-exams"
+              initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, x: 16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ExamSchedule courses={courses} refreshKey={examRefreshKey} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
