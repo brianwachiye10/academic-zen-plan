@@ -1,5 +1,5 @@
 import React, { Suspense } from "react";
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { Layout } from "./Layout";
@@ -86,6 +86,7 @@ export const AnimatedRoutes = () => {
             </ProtectedRoute>
           }
         />
+        <Route path="/dashboard" element={<Navigate to="/" replace />} />
         <Route
           path="/timetable"
           element={

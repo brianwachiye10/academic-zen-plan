@@ -40,7 +40,7 @@ const App = () => {
           <Toaster />
           <Sonner />
           <OfflineIndicator />
-          <BrowserRouter>
+          <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <AuthProvider>
               <MoodProvider>
                 <AmbientSoundPlayer />

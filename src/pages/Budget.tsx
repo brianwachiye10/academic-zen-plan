@@ -721,14 +721,16 @@ export default function Budget() {
       )}
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="flex w-full overflow-x-auto no-scrollbar justify-start sm:grid sm:grid-cols-6 h-auto p-1 gap-1">
-          <TabsTrigger value="overview" className="text-xs sm:text-sm shrink-0 touch-manipulation">Overview</TabsTrigger>
-          <TabsTrigger value="expenses" className="text-xs sm:text-sm shrink-0 touch-manipulation">Expenses</TabsTrigger>
-          <TabsTrigger value="debts" className="text-xs sm:text-sm shrink-0 touch-manipulation">Debts</TabsTrigger>
-          <TabsTrigger value="budgets" className="text-xs sm:text-sm shrink-0 touch-manipulation">Budgets</TabsTrigger>
-          <TabsTrigger value="recurring" className="text-xs sm:text-sm shrink-0 touch-manipulation">Recurring</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs sm:text-sm shrink-0 touch-manipulation">Analytics</TabsTrigger>
+        <div className="p-1 border border-border/50 bg-muted/40 rounded-xl">
+        <TabsList className="flex w-full overflow-x-auto no-scrollbar justify-start sm:grid sm:grid-cols-6 h-auto p-0 gap-1 bg-transparent">
+          <TabsTrigger value="overview" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Overview</TabsTrigger>
+          <TabsTrigger value="expenses" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Expenses</TabsTrigger>
+          <TabsTrigger value="debts" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Debts</TabsTrigger>
+          <TabsTrigger value="budgets" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Budgets</TabsTrigger>
+          <TabsTrigger value="recurring" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Recurring</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm touch-pan-x no-scrollbar shrink-0 px-3.5 py-1.5 touch-manipulation">Analytics</TabsTrigger>
         </TabsList>
+        </div>
 
         {/* 1. Overview */}
         <TabsContent value="overview" className="space-y-6">

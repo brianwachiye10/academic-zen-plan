@@ -465,9 +465,11 @@ export default function Dashboard() {
                 <p className="text-xl font-bold text-destructive">{formatKES(totalExpenses)}</p>
               </div>
               <div className={`p-4 rounded-xl ${netSavings >= 0 ? 'bg-success/10' : 'bg-destructive/10'}`}>
-                <p className="text-xs text-muted-foreground mb-1 font-medium">Balance</p>
+                <p className="text-xs text-muted-foreground mb-1 font-medium">
+                  {netSavings < 0 ? 'Deficit / Overspent' : 'Balance'}
+                </p>
                 <p className={`text-xl font-bold ${netSavings >= 0 ? 'text-success' : 'text-destructive'}`}>
-                  {formatKES(Math.abs(netSavings))}
+                  {netSavings < 0 ? `-${formatKES(Math.abs(netSavings))}` : formatKES(netSavings)}
                 </p>
               </div>
             </div>
