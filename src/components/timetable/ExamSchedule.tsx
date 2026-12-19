@@ -82,6 +82,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
     load();
   }, [load, refreshKey]);
 
+  const hasExams = exams.length > 0;
   const nextExam = useMemo(() => getNextExam(exams, now), [exams, now]);
   const visible = useMemo(() => filterExams(exams, scope, typeFilter, now), [exams, scope, typeFilter, now]);
   const groups = useMemo(() => groupExamsByDate(visible), [visible]);
@@ -183,9 +184,12 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
             course={nextExam?.courseId ? courseById.get(nextExam.courseId) : undefined}
             onAdd={openCreate}
             onEdit={openEdit}
+            // The hero owns the call-to-action only when nothing is scheduled; otherwise the toolbar does.
+            showAddAction={!hasExams}
           />
 
-          {/* Toolbar */}
+          {/* Toolbar: hidden until at least one exam exists (the hero card handles the first-run state) */}
+          {hasExams && (
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Tabs value={scope} onValueChange={v => setScope(v as ExamScope)}>
@@ -216,7 +220,13 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button variant="outline" className="h-11 touch-manipulation" onClick={downloadSlip} disabled={slipBusy}>
+              <Button
+                variant="outline"
+                className="h-11 touch-manipulation"
+                onClick={downloadSlip}
+                disabled={slipBusy || upcomingCount === 0}
+                title={upcomingCount === 0 ? 'No upcoming exams to put on a slip' : undefined}
+              >
                 <FileDown className="mr-2 h-4 w-4" aria-hidden="true" />
                 {slipBusy ? 'Preparing...' : 'Download Exam Slip (PDF)'}
               </Button>
@@ -226,20 +236,15 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
               </Button>
             </div>
           </div>
+          )}
 
-          {/* Timeline */}
-          {groups.length === 0 ? (
+          {/* Timeline: nothing to show (and no duplicate empty card) until an exam exists */}
+          {hasExams && (groups.length === 0 ? (
             <Card className="glass-strong border-2 border-dashed p-8 text-center md:p-12">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <GraduationCap className="h-7 w-7" aria-hidden="true" />
               </div>
               <p className="text-muted-foreground">{emptyMessage}</p>
-              {scope === 'upcoming' && typeFilter === 'all' && (
-                <Button className="mt-4 h-11 touch-manipulation" onClick={openCreate}>
-                  <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Add Exam
-                </Button>
-              )}
             </Card>
           ) : (
             <div className="space-y-8">
@@ -277,7 +282,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
                 </section>
               ))}
             </div>
-          )}
+          ))}
         </>
       )}
 

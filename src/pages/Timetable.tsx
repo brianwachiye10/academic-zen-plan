@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { format, addDays, startOfWeek, isToday, isSameDay } from 'date-fns';
 import { Plus, Clock, MapPin, Edit, Trash2, ChevronLeft, ChevronRight, Download, Check, CalendarDays, BookOpen, GraduationCap, ClipboardList } from 'lucide-react';
 import { usePullToRefresh } from '@/hooks/usePullToRefresh';
@@ -45,7 +46,9 @@ export default function Timetable() {
   const [entries, setEntries] = useState<TimetableEntry[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-  const [view, setView] = useState<'weekly' | 'exams'>('weekly');
+  const [searchParams] = useSearchParams();
+  // /timetable?view=exams (e.g. from the Dashboard exam card) opens the Exam Schedule tab.
+  const [view, setView] = useState<'weekly' | 'exams'>(() => (searchParams.get('view') === 'exams' ? 'exams' : 'weekly'));
   const [examRefreshKey, setExamRefreshKey] = useState(0);
   const reduceMotion = useReducedMotion() ?? false;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -84,6 +87,10 @@ export default function Timetable() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (searchParams.get('view') === 'exams') setView('exams');
+  }, [searchParams]);
 
   const handleRefresh = useCallback(async () => {
     await loadData();

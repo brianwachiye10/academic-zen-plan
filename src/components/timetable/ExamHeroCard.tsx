@@ -22,6 +22,8 @@ interface ExamHeroCardProps {
   course?: Course;
   onAdd: () => void;
   onEdit: (exam: Exam) => void;
+  /** Show the "Add Exam" button in the empty state. Defaults to true. */
+  showAddAction?: boolean;
 }
 
 const TONES = {
@@ -50,7 +52,7 @@ const CountdownTile = ({ value, label, tone, animate }: { value: number; label: 
   </div>
 );
 
-export function ExamHeroCard({ exam, course, onAdd, onEdit }: ExamHeroCardProps) {
+export function ExamHeroCard({ exam, course, onAdd, onEdit, showAddAction = true }: ExamHeroCardProps) {
   const now = useNow(1000);
   const reduceMotion = useReducedMotion() ?? false;
 
@@ -64,10 +66,12 @@ export function ExamHeroCard({ exam, course, onAdd, onEdit }: ExamHeroCardProps)
         <p className="relative mx-auto mt-2 max-w-md text-sm text-muted-foreground md:text-base">
           Add your exam dates, halls and seat numbers to get a live countdown and a printable exam slip.
         </p>
-        <Button onClick={onAdd} className="relative mt-5 h-11 w-full sm:w-auto">
-          <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-          Add Exam
-        </Button>
+        {showAddAction && (
+          <Button onClick={onAdd} className="relative mt-5 h-11 w-full touch-manipulation sm:w-auto">
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Add Exam
+          </Button>
+        )}
       </Card>
     );
   }

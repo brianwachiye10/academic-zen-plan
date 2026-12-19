@@ -12,6 +12,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { DataService } from '@/services/dataService';
 import { TimetableService, TimetableEntry } from '@/services/timetableService';
 import { formatKES } from '@/lib/currency';
+import { getExams } from '@/services/examService';
+import { Exam } from '@/lib/examUtils';
+import { ExamReadinessCard } from '@/components/dashboard/ExamReadinessCard';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -21,6 +24,7 @@ export default function Dashboard() {
   const [todaysClasses, setTodaysClasses] = useState<TimetableEntry[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<MonthlyBudget[]>([]);
+  const [upcomingExams, setUpcomingExams] = useState<Exam[]>([]);
   const [loading, setLoading] = useState(true);
   const today = new Date();
 
@@ -28,7 +32,7 @@ export default function Dashboard() {
     setLoading(true);
     try {
       // Finance queries fall back to empty so a finance failure can't blank the rest of the dashboard.
-      const [coursesData, assignmentsData, eventsData, classesData, transactionsData, budgetsData] = await Promise.all([
+      const [coursesData, assignmentsData, eventsData, classesData, transactionsData, budgetsData, examsData] = await Promise.all([
         DataService.getCourses(),
         DataService.getAssignments(),
         DataService.getCalendarEvents(),
@@ -40,6 +44,10 @@ export default function Dashboard() {
         DataService.getBudgets().catch((error): MonthlyBudget[] => {
           console.error('Error loading budgets:', error);
           return [];
+        }),
+        getExams().catch((error): Exam[] => {
+          console.error('Error loading exams:', error);
+          return [];
         })
       ]);
       setCourses(coursesData);
@@ -48,6 +56,13 @@ export default function Dashboard() {
       setTodaysClasses(classesData);
       setTransactions(transactionsData);
       setBudgets(budgetsData);
+      // Keep exams that haven't finished yet, soonest first.
+      const loadedAt = new Date();
+      setUpcomingExams(
+        examsData
+          .filter(e => new Date(e.endDate) >= loadedAt)
+          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+      );
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
@@ -84,6 +99,13 @@ export default function Dashboard() {
     .reduce((sum, t) => sum + t.amount, 0);
 
   const netSavings = totalIncome - totalExpenses;
+
+  // Nearest exam that is underway or starts within the next 14 days.
+  const nextExam = upcomingExams.find(e => {
+    const daysUntil = (new Date(e.startDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24);
+    return new Date(e.endDate) >= today && daysUntil <= 14;
+  });
+  const nextExamCourse = nextExam?.courseId ? courses.find(c => c.id === nextExam.courseId) : undefined;
 
   const currentBudget = budgets.find(b => 
     format(new Date(b.month), 'yyyy-MM') === format(today, 'yyyy-MM')
@@ -207,6 +229,9 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        {/* Exam readiness: only when an exam is within 14 days */}
+        {nextExam && <ExamReadinessCard exam={nextExam} course={nextExamCourse} />}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 md:gap-6">
         {/* Today's Classes */}
