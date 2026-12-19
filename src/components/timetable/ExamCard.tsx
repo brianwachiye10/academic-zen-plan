@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Course } from '@/types';
-import { Exam, EXAM_TYPE_LABELS, formatDuration, getExamPhase } from '@/lib/examUtils';
+import { Exam, EXAM_TYPE_LABELS, buildPlannerHref, buildTimerHref, formatDuration, getExamPhase, isSampleExam } from '@/lib/examUtils';
 import { cn } from '@/lib/utils';
 import { CourseBadge, ExamTypeChip, courseAccentStyle } from './examStyles';
 import { ExamRuleBadges } from './ExamRuleBadges';
@@ -25,7 +25,8 @@ export const ExamCard = forwardRef<HTMLDivElement, ExamCardProps>(function ExamC
   const reduceMotion = useReducedMotion() ?? false;
   const phase = getExamPhase(exam, now);
   const completed = phase === 'completed';
-  const plannerHref = `/study-planner?exam=${encodeURIComponent(exam.id)}${exam.courseId ? `&course=${encodeURIComponent(exam.courseId)}` : ''}`;
+  const plannerHref = buildPlannerHref(exam);
+  const timerHref = buildTimerHref(exam);
 
   return (
     <motion.div
@@ -51,6 +52,7 @@ export const ExamCard = forwardRef<HTMLDivElement, ExamCardProps>(function ExamC
               <Badge className="bg-destructive text-destructive-foreground hover:bg-destructive">In progress</Badge>
             )}
             {completed && <Badge variant="secondary">Completed</Badge>}
+            {isSampleExam(exam) && <Badge variant="outline" className="border-dashed text-muted-foreground">Sample</Badge>}
           </div>
           <div className="-mr-2 -mt-2 flex shrink-0">
             <Button
@@ -117,11 +119,17 @@ export const ExamCard = forwardRef<HTMLDivElement, ExamCardProps>(function ExamC
         {exam.notes && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{exam.notes}</p>}
 
         {!completed && (
-          <div className="mt-4">
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
             <Button asChild variant="outline" className="h-11 w-full touch-manipulation sm:h-10 sm:w-auto">
               <Link to={plannerHref}>
                 <Brain className="mr-2 h-4 w-4" aria-hidden="true" />
                 Plan Revision
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" className="h-11 w-full touch-manipulation sm:h-10 sm:w-auto">
+              <Link to={timerHref}>
+                <span aria-hidden="true" className="mr-2">⏱️</span>
+                Quick Revision Timer
               </Link>
             </Button>
           </div>

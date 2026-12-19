@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Play, Pause, RotateCcw, Coffee, Brain, BookOpen, Zap, Users, Lightbulb, BookMarked, Plus, Settings as SettingsIcon, TrendingUp, Clock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { DataService } from '@/services/dataService';
 import { FocusMode, FocusModeType, TimerSession } from '@/types';
 import { toast } from 'sonner';
+import { parseTimerDeepLink } from '@/lib/studyDeepLinks';
 import { format, startOfDay, isToday, subDays } from 'date-fns';
 
 const FOCUS_MODES: FocusMode[] = [
@@ -95,6 +97,10 @@ const getIconComponent = (iconName: string) => {
 
 export default function StudyTimer() {
   const { user } = useAuth();
+  // Deep link from an exam card: /study-timer?course=<id>&focus=deep_focus&label=<exam title>
+  const [searchParams] = useSearchParams();
+  const deepLink = useMemo(() => parseTimerDeepLink(searchParams), [searchParams]);
+  const deepLinkApplied = useRef(false);
   const [courses, setCourses] = useState<any[]>([]);
   const [topics] = useState(getTopics());
   const [locations] = useState(getLocations());
@@ -102,9 +108,11 @@ export default function StudyTimer() {
   const [settings, setSettings] = useState(getTimerSettings());
   const [loading, setLoading] = useState(true);
   
-  const [selectedMode, setSelectedMode] = useState<FocusModeType>(settings.defaultMode);
+  const [selectedMode, setSelectedMode] = useState<FocusModeType>(deepLink.focus ?? settings.defaultMode);
   const [selectedCourse, setSelectedCourse] = useState<string>('');
   const [selectedTopic, setSelectedTopic] = useState<string>('');
+  // Free-text "what are you revising" label (prefilled from exam links), saved on the session as a tag.
+  const [sessionLabel, setSessionLabel] = useState<string>(deepLink.label ?? '');
   const [selectedLocation, setSelectedLocation] = useState<string>('');
   
   const [minutes, setMinutes] = useState(FOCUS_MODES.find(m => m.id === selectedMode)?.focusDuration || 25);
@@ -135,6 +143,30 @@ export default function StudyTimer() {
     };
     loadCourses();
   }, [user]);
+
+  // Apply the course from the link once the course list is known (the mode and label are applied
+  // up-front through initial state). Runs once; an unknown or missing course is simply ignored.
+  useEffect(() => {
+    if (deepLinkApplied.current || loading) return;
+    deepLinkApplied.current = true;
+
+    if (!deepLink.courseId && !deepLink.focus && !deepLink.label) return;
+
+    if (deepLink.courseId) {
+      if (courses.some(c => c.id === deepLink.courseId)) {
+        setSelectedCourse(deepLink.courseId);
+      } else {
+        console.warn('Study timer link referenced an unknown course:', deepLink.courseId);
+      }
+    }
+
+    const mode = FOCUS_MODES.find(m => m.id === (deepLink.focus ?? selectedMode));
+    toast.success('Revision timer ready', {
+      description: `${mode?.name ?? 'Focus'} · ${mode?.focusDuration ?? 25} min${deepLink.label ? ` for "${deepLink.label}"` : ''}. Press play when you're ready.`,
+    });
+  // Intentionally one-shot: later course/mode edits by the user must not be overridden.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, courses]);
 
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | null = null;
@@ -216,6 +248,7 @@ export default function StudyTimer() {
       courseId: selectedCourse || undefined,
       topicId: selectedTopic || undefined,
       locationId: selectedLocation || undefined,
+      tags: sessionLabel.trim() ? [sessionLabel.trim()] : undefined,
       startTime: new Date(),
       plannedDuration: currentMode.focusDuration,
       actualDuration: 0,
@@ -438,6 +471,19 @@ export default function StudyTimer() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <div className="md:col-span-3">
+                    <Label htmlFor="session-label" className="text-sm mb-2">Revision focus (Optional)</Label>
+                    <Input
+                      id="session-label"
+                      value={sessionLabel}
+                      onChange={e => setSessionLabel(e.target.value)}
+                      placeholder="e.g. CSC 314 Final Exam"
+                      maxLength={120}
+                      disabled={isActive}
+                      className="h-11"
+                    />
+                  </div>
                 </div>
 
                 {/* Timer Display */}
@@ -614,6 +660,9 @@ export default function StudyTimer() {
                             {course && ` • ${course.code}`}
                             {topic && ` • ${topic.name}`}
                           </div>
+                          {session.tags?.[0] && (
+                            <div className="text-sm font-medium mt-0.5">{session.tags[0]}</div>
+                          )}
                           {session.notes && (
                             <p className="text-sm text-muted-foreground mt-1">{session.notes}</p>
                           )}

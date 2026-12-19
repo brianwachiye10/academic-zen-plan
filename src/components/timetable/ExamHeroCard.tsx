@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Armchair, CalendarClock, Clock, GraduationCap, MapPin, Pencil, Plus, Brain } from 'lucide-react';
+import { Armchair, CalendarClock, Clock, GraduationCap, MapPin, Pencil, Plus, Brain, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Course } from '@/types';
@@ -9,6 +9,7 @@ import { useNow } from '@/hooks/useNow';
 import {
   Exam,
   EXAM_TYPE_LABELS,
+  buildPlannerHref,
   computeCountdown,
   formatDuration,
   getExamPhase,
@@ -24,6 +25,9 @@ interface ExamHeroCardProps {
   onEdit: (exam: Exam) => void;
   /** Show the "Add Exam" button in the empty state. Defaults to true. */
   showAddAction?: boolean;
+  /** Seeds sample exams so a new user can preview countdowns, filters and the Dashboard alert. */
+  onSeedSample?: () => void;
+  seeding?: boolean;
 }
 
 const TONES = {
@@ -52,7 +56,7 @@ const CountdownTile = ({ value, label, tone, animate }: { value: number; label: 
   </div>
 );
 
-export function ExamHeroCard({ exam, course, onAdd, onEdit, showAddAction = true }: ExamHeroCardProps) {
+export function ExamHeroCard({ exam, course, onAdd, onEdit, showAddAction = true, onSeedSample, seeding = false }: ExamHeroCardProps) {
   const now = useNow(1000);
   const reduceMotion = useReducedMotion() ?? false;
 
@@ -67,10 +71,24 @@ export function ExamHeroCard({ exam, course, onAdd, onEdit, showAddAction = true
           Add your exam dates, halls and seat numbers to get a live countdown and a printable exam slip.
         </p>
         {showAddAction && (
-          <Button onClick={onAdd} className="relative mt-5 h-11 w-full touch-manipulation sm:w-auto">
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-            Add Exam
-          </Button>
+          <div className="relative mt-5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
+            <Button onClick={onAdd} className="h-11 w-full touch-manipulation sm:w-auto">
+              <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+              Add Exam
+            </Button>
+            {onSeedSample && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onSeedSample}
+                disabled={seeding}
+                className="glass-strong h-11 w-full touch-manipulation border-primary/30 hover:border-primary/60 sm:w-auto"
+              >
+                <Sparkles className={cn('mr-2 h-4 w-4 text-primary', seeding && 'animate-pulse')} aria-hidden="true" />
+                {seeding ? 'Adding samples...' : 'Quick Add Sample Exam'}
+              </Button>
+            )}
+          </div>
         )}
       </Card>
     );
@@ -96,7 +114,7 @@ export function ExamHeroCard({ exam, course, onAdd, onEdit, showAddAction = true
           ? 'Exam week: lock in your revision plan.'
           : 'Plenty of time: start revising early.';
 
-  const plannerHref = `/study-planner?exam=${encodeURIComponent(exam.id)}${exam.courseId ? `&course=${encodeURIComponent(exam.courseId)}` : ''}`;
+  const plannerHref = buildPlannerHref(exam);
   const spoken = `${countdown.days} days, ${countdown.hours} hours and ${countdown.minutes} minutes`;
 
   return (

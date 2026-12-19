@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, format } from 'date-fns';
+import { Course } from '@/types';
 
 export type ExamType = 'final' | 'midterm' | 'practical' | 'oral';
 
@@ -239,7 +240,8 @@ export function relativeDayLabel(date: Date, now: Date): string {
   return diff > 0 ? `In ${diff} days` : `${Math.abs(diff)} days ago`;
 }
 
-export const REPORTING_MINUTES_BEFORE = 30;
+/** Candidates are expected in the hall this long before the start time. */
+export const REPORTING_MINUTES_BEFORE = 15;
 
 export function reportingTime(start: Date, minutesBefore = REPORTING_MINUTES_BEFORE): Date {
   return new Date(start.getTime() - minutesBefore * 60000);
@@ -248,3 +250,94 @@ export function reportingTime(start: Date, minutesBefore = REPORTING_MINUTES_BEF
 export const combineDateAndTime = (date: string, time: string): Date => new Date(`${date}T${time}:00`);
 export const toDateInput = (d: Date): string => format(d, 'yyyy-MM-dd');
 export const toTimeInput = (d: Date): string => format(d, 'HH:mm');
+
+export const toDateTimeLocalInput = (d: Date): string => format(d, "yyyy-MM-dd'T'HH:mm");
+
+// ---------------------------------------------------------------------------
+// Study-tool deep links
+// ---------------------------------------------------------------------------
+
+/** Study planner link that pre-fills a revision session for this exam. */
+export function buildPlannerHref(exam: Pick<Exam, 'id' | 'courseId'>): string {
+  const course = exam.courseId ? `&course=${encodeURIComponent(exam.courseId)}` : '';
+  return `/study-planner?exam=${encodeURIComponent(exam.id)}${course}`;
+}
+
+/** Study timer link that opens Deep Focus with the course and exam title pre-selected. */
+export function buildTimerHref(exam: Pick<Exam, 'title' | 'courseId'>): string {
+  const course = exam.courseId ? `course=${encodeURIComponent(exam.courseId)}&` : '';
+  return `/study-timer?${course}focus=deep_focus&label=${encodeURIComponent(exam.title)}`;
+}
+
+/**
+ * Suggested start for a revision session: tomorrow at 5pm when the exam is at least two
+ * calendar days away, otherwise the soonest sensible slot before the exam begins.
+ */
+export function suggestRevisionSlot(examStart: Date, now: Date): Date {
+  const tomorrowEvening = new Date(now);
+  tomorrowEvening.setDate(tomorrowEvening.getDate() + 1);
+  tomorrowEvening.setHours(17, 0, 0, 0);
+
+  if (examStart.getTime() <= now.getTime() || differenceInCalendarDays(examStart, now) >= 2) {
+    return tomorrowEvening;
+  }
+  // Exam is imminent: next full hour that is at least an hour away...
+  const nextSlot = new Date(Math.ceil((now.getTime() + 60 * 60000) / 3_600_000) * 3_600_000);
+  if (nextSlot.getTime() < examStart.getTime()) return nextSlot;
+  // ...or, if that is too late, start in 15 minutes (rounded up to 5).
+  return new Date(Math.ceil((now.getTime() + 15 * 60000) / 300_000) * 300_000);
+}
+
+/** Academic year containing a date, assuming the year starts in August (e.g. "2026/2027"). */
+export function academicYearFor(date: Date): string {
+  const y = date.getFullYear();
+  return date.getMonth() >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`;
+}
+
+// ---------------------------------------------------------------------------
+// Sample exams (Quick Add)
+// ---------------------------------------------------------------------------
+
+export const SAMPLE_EXAM_NOTE = 'Sample exam added with Quick Add. Delete it any time.';
+
+export const isSampleExam = (exam: Pick<Exam, 'notes'>): boolean => exam.notes.startsWith('Sample exam');
+
+const normaliseCode = (code: string): string => code.replace(/\s+/g, '').toLowerCase();
+
+/** Two realistic sample exams, 4 and 9 days from `now`, linked to matching courses when the user has them. */
+export function buildSampleExams(now: Date, courses: Array<Pick<Course, 'id' | 'code'>> = []): ExamInput[] {
+  const at = (daysAhead: number, hour: number, minute: number): Date => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + daysAhead);
+    d.setHours(hour, minute, 0, 0);
+    return d;
+  };
+  const courseFor = (code: string) => courses.find(c => normaliseCode(c.code) === normaliseCode(code))?.id;
+
+  return [
+    {
+      courseId: courseFor('CSC 314'),
+      title: 'CSC 314: Advanced Algorithms & Data Structures - Final Exam',
+      examType: 'final',
+      startDate: at(4, 9, 0),
+      endDate: at(4, 12, 0),
+      venue: 'Science Complex Hall 3',
+      seatNumber: 'B-14',
+      weight: 60,
+      allowedMaterials: ['Scientific Calculator Allowed', 'Formula Sheet Allowed', 'Student ID Required'],
+      notes: `${SAMPLE_EXAM_NOTE}\nCovers sorting, graph algorithms and dynamic programming.`,
+    },
+    {
+      courseId: courseFor('MAT 202'),
+      title: 'MAT 202: Linear Algebra II - CAT',
+      examType: 'midterm',
+      startDate: at(9, 14, 0),
+      endDate: at(9, 15, 30),
+      venue: 'Lecture Theatre B',
+      seatNumber: 'A-08',
+      weight: 30,
+      allowedMaterials: ['Scientific Calculator Allowed', 'Student ID Required', 'No Phones'],
+      notes: `${SAMPLE_EXAM_NOTE}\nCovers eigenvalues, diagonalisation and orthogonality.`,
+    },
+  ];
+}

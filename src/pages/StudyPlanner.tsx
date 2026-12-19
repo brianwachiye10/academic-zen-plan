@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +15,9 @@ import { Topic, StudyPlan, StudySessionLog, DailyStudyBlock } from '@/types';
 import { Brain, Plus, Play, Pause, Check, Calendar, Clock, Target, TrendingUp, Lightbulb, BookOpen, Timer, Star, AlertCircle, RefreshCw } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { DataService } from '@/services/dataService';
+import { getExams } from '@/services/examService';
+import { Exam, suggestRevisionSlot, toDateInput, toDateTimeLocalInput } from '@/lib/examUtils';
+import { parsePlannerDeepLink } from '@/lib/studyDeepLinks';
 import {
   buildAutoFitStudySessions,
   buildMissedSessionReschedules,
@@ -45,6 +49,12 @@ function showPlannedSessionError(title: string, error: unknown) {
 }
 
 export default function StudyPlanner() {
+  // Deep link from an exam card: /study-planner?exam=<id>&course=<id>
+  const [searchParams] = useSearchParams();
+  const deepLink = useMemo(() => parsePlannerDeepLink(searchParams), [searchParams]);
+  const prefillApplied = useRef(false);
+  const manualFormRef = useRef<HTMLDivElement>(null);
+  const [prefillSource, setPrefillSource] = useState<string | null>(null);
   const [courses, setCourses] = useState<Awaited<ReturnType<typeof DataService.getCourses>>>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
   const [studyPlans, setStudyPlans] = useState<StudyPlan[]>([]);
@@ -160,6 +170,69 @@ export default function StudyPlanner() {
       setLoadingData(false);
     }
   }, []);
+
+  // Pre-fill a revision session (and the exam-prep generator) from the linked exam.
+  // One-shot and non-destructive: it only prepares the form, the user still confirms.
+  useEffect(() => {
+    if (loadingData || prefillApplied.current) return;
+    prefillApplied.current = true;
+    if (!deepLink.examId && !deepLink.courseId) return;
+
+    const applyPrefill = async () => {
+      let exam: Exam | undefined;
+      if (deepLink.examId) {
+        try {
+          exam = (await getExams()).find(e => e.id === deepLink.examId);
+        } catch (error) {
+          console.warn('Could not load the exam to pre-fill the planner:', error);
+        }
+      }
+
+      const linkedCourseId =
+        [exam?.courseId, deepLink.courseId].find(id => !!id && courses.some(c => c.id === id)) ?? '';
+      const course = courses.find(c => c.id === linkedCourseId);
+      const label = exam?.title ?? course?.name;
+
+      if (!label) {
+        toast({
+          title: "Couldn't find that exam",
+          description: 'Open the planner from an exam card to pre-fill a revision session.',
+        });
+        return;
+      }
+
+      setManualSession({
+        title: `Revise: ${label}`.slice(0, 120),
+        courseId: linkedCourseId,
+        startTime: exam ? toDateTimeLocalInput(suggestRevisionSlot(exam.startDate, new Date())) : '',
+        durationMinutes: 90,
+      });
+      if (linkedCourseId) {
+        setPlanGenerator(prev => ({
+          ...prev,
+          courseId: linkedCourseId,
+          examDate: exam && exam.startDate.getTime() > Date.now() ? toDateInput(exam.startDate) : prev.examDate,
+        }));
+      }
+      setPrefillSource(label);
+      setActiveTab('planner');
+      toast({
+        title: 'Revision session pre-filled',
+        description: exam
+          ? 'Check the suggested time and add it to your plan.'
+          : 'Choose a start time and add it to your plan.',
+      });
+    };
+
+    void applyPrefill();
+  }, [loadingData, courses, deepLink]);
+
+  // Bring the pre-filled form into view once its tab has rendered.
+  useEffect(() => {
+    if (!prefillSource || activeTab !== 'planner') return;
+    const id = window.setTimeout(() => manualFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    return () => window.clearTimeout(id);
+  }, [prefillSource, activeTab]);
 
   useEffect(() => {
     void loadData();
@@ -375,6 +448,7 @@ export default function StudyPlanner() {
        current.map((session) => session.id === optimisticSession.id ? saved : session),
      );
      setManualSession({ title: '', courseId: '', startTime: '', durationMinutes: 45 });
+     setPrefillSource(null);
      toast({ title: 'Study session added' });
     } catch (error) {
      setPlannedSessions(previousSessions);
@@ -1017,12 +1091,21 @@ export default function StudyPlanner() {
             </CardContent>
           </Card>
 
-          <Card className="glass-strong">
+          <Card className="glass-strong" ref={manualFormRef}>
             <CardHeader>
               <CardTitle>Planned Study Sessions</CardTitle>
               <CardDescription>
                 Sessions sync to your account and fit around class times, quiet hours, and assignment deadlines.
               </CardDescription>
+              {prefillSource && (
+                <div role="status" className="mt-3 flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm">
+                  <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <p>
+                    Pre-filled from your exam <span className="font-medium">{prefillSource}</span>. Review the time below,
+                    then add the session.
+                  </p>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex flex-col gap-3 sm:flex-row">

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Course } from '@/types';
 import { useNow } from '@/hooks/useNow';
-import { Exam, EXAM_TYPE_LABELS, computeCountdown, getExamPhase } from '@/lib/examUtils';
+import { Exam, EXAM_TYPE_LABELS, buildPlannerHref, computeCountdown, getExamPhase } from '@/lib/examUtils';
 import { cn } from '@/lib/utils';
 import { CourseBadge, ExamTypeChip } from '@/components/timetable/examStyles';
 
@@ -50,7 +50,7 @@ export function ExamReadinessCard({ exam, course }: ExamReadinessCardProps) {
   // Within 3 days (or underway) the card shifts from calm primary to warning.
   const tone = TONES[inProgress || dayDiff <= 3 ? 'warning' : 'primary'];
 
-  const plannerHref = `/study-planner?exam=${encodeURIComponent(exam.id)}${exam.courseId ? `&course=${encodeURIComponent(exam.courseId)}` : ''}`;
+  const plannerHref = buildPlannerHref(exam);
 
   return (
     <section aria-label="Exam readiness">

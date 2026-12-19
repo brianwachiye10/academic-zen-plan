@@ -1,7 +1,9 @@
 import { supabase } from '@/integrations/supabase/client';
+import { Course } from '@/types';
 import {
   Exam,
   ExamInput,
+  buildSampleExams,
   decodeExamDetails,
   encodeExamDetails,
   validateExamInput,
@@ -183,4 +185,41 @@ export const deleteExam = async (id: string): Promise<void> => {
   patchCache(userId, exams => exams.filter(e => e.id !== id));
 };
 
-export const ExamService = { getExams, getExamsDetailed, createExam, updateExam, deleteExam };
+export interface SeedResult {
+  created: Exam[];
+  /** Samples skipped because an exam with the same title already exists. */
+  skipped: number;
+  failed: number;
+}
+
+/**
+ * Adds the sample exams to the schedule (and therefore the Calendar and Dashboard).
+ * Safe to click repeatedly: samples that already exist are skipped. A partial failure
+ * still returns what was created; if nothing could be created the error is thrown.
+ */
+export const seedSampleExams = async (courses: Array<Pick<Course, 'id' | 'code'>> = []): Promise<SeedResult> => {
+  const existingTitles = new Set((await getExams()).map(e => e.title.trim().toLowerCase()));
+
+  const created: Exam[] = [];
+  let skipped = 0;
+  let failed = 0;
+  let lastError: unknown;
+
+  for (const sample of buildSampleExams(new Date(), courses)) {
+    if (existingTitles.has(sample.title.trim().toLowerCase())) {
+      skipped++;
+      continue;
+    }
+    try {
+      created.push(await createExam(sample));
+    } catch (error) {
+      failed++;
+      lastError = error;
+    }
+  }
+
+  if (created.length === 0 && failed > 0) throw lastError;
+  return { created, skipped, failed };
+};
+
+export const ExamService = { getExams, getExamsDetailed, createExam, updateExam, deleteExam, seedSampleExams };

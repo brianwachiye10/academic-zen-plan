@@ -20,7 +20,7 @@ import {
 import { Course } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNow } from '@/hooks/useNow';
-import { createExam, deleteExam, getExamsDetailed, updateExam } from '@/services/examService';
+import { createExam, deleteExam, getExamsDetailed, seedSampleExams, updateExam } from '@/services/examService';
 import { exportExamSlipToPDF } from '@/lib/examSlip';
 import {
   EXAM_TYPES,
@@ -62,6 +62,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<Exam | null>(null);
   const [slipBusy, setSlipBusy] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   const courseById = useMemo(() => new Map(courses.map(c => [c.id, c])), [courses]);
 
@@ -128,6 +129,33 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
     }
   };
 
+  const seedSamples = async () => {
+    if (seeding) return;
+    setSeeding(true);
+    try {
+      const result = await seedSampleExams(courses);
+      await load();
+      if (result.created.length === 0) {
+        toast.info('The sample exams are already on your schedule.');
+      } else {
+        const n = result.created.length;
+        toast.success(`Added ${n} sample exam${n === 1 ? '' : 's'}`, {
+          description:
+            result.failed > 0
+              ? 'One could not be saved. Try Quick Add again to retry it.'
+              : 'Check the live countdown, the filters and your Dashboard alert. Delete them any time.',
+        });
+      }
+    } catch (error) {
+      console.error('Error adding sample exams:', error);
+      toast.error('Could not add sample exams', {
+        description: error instanceof Error && error.message ? error.message : 'Check your connection and try again.',
+      });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   const downloadSlip = async () => {
     const upcoming = filterExams(exams, 'upcoming', 'all', now);
     if (upcoming.length === 0) {
@@ -136,7 +164,12 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
     }
     setSlipBusy(true);
     try {
-      const meta = (user?.user_metadata ?? {}) as { full_name?: string; institution?: string; year_of_study?: string };
+      const meta = (user?.user_metadata ?? {}) as {
+        full_name?: string;
+        institution?: string;
+        year_of_study?: string;
+        registration_number?: string;
+      };
       await exportExamSlipToPDF({
         exams: upcoming,
         courses,
@@ -145,6 +178,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
           email: user?.email ?? undefined,
           institution: meta.institution,
           yearOfStudy: meta.year_of_study,
+          registrationNumber: meta.registration_number,
         },
       });
       toast.success('Exam slip downloaded');
@@ -186,6 +220,8 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
             onEdit={openEdit}
             // The hero owns the call-to-action only when nothing is scheduled; otherwise the toolbar does.
             showAddAction={!hasExams}
+            onSeedSample={seedSamples}
+            seeding={seeding}
           />
 
           {/* Toolbar: hidden until at least one exam exists (the hero card handles the first-run state) */}
