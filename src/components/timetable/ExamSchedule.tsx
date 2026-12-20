@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
-import { FileDown, Filter, GraduationCap, Plus, WifiOff } from 'lucide-react';
+import { FileDown, Filter, GraduationCap, LayoutGrid, Plus, Table2, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,6 +29,7 @@ import {
   ExamInput,
   ExamScope,
   ExamType,
+  academicYearFor,
   filterExams,
   getExamPhase,
   getNextExam,
@@ -38,6 +39,9 @@ import {
 import { ExamCard } from './ExamCard';
 import { ExamDialog } from './ExamDialog';
 import { ExamHeroCard } from './ExamHeroCard';
+import { ExamTimetable } from './ExamTimetable';
+import { ExamTimetableHeader, NextExamBar } from './ExamTimetableHeader';
+import { cn } from '@/lib/utils';
 
 interface ExamScheduleProps {
   courses: Course[];
@@ -63,6 +67,28 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
   const [deleting, setDeleting] = useState<Exam | null>(null);
   const [slipBusy, setSlipBusy] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  // Classic ruled table by default; the card timeline stays available. The choice is remembered.
+  const [viewMode, setViewMode] = useState<'table' | 'cards'>(() => {
+    try {
+      return localStorage.getItem('exam-view-mode') === 'cards' ? 'cards' : 'table';
+    } catch {
+      return 'table';
+    }
+  });
+  const changeViewMode = (mode: 'table' | 'cards') => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem('exam-view-mode', mode);
+    } catch {
+      /* preference is best-effort */
+    }
+  };
+  const profile = (user?.user_metadata ?? {}) as {
+    full_name?: string;
+    institution?: string;
+    year_of_study?: string;
+    registration_number?: string;
+  };
 
   const courseById = useMemo(() => new Map(courses.map(c => [c.id, c])), [courses]);
 
@@ -164,12 +190,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
     }
     setSlipBusy(true);
     try {
-      const meta = (user?.user_metadata ?? {}) as {
-        full_name?: string;
-        institution?: string;
-        year_of_study?: string;
-        registration_number?: string;
-      };
+      const meta = profile;
       await exportExamSlipToPDF({
         exams: upcoming,
         courses,
@@ -213,6 +234,18 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
         </div>
       ) : (
         <>
+          {viewMode === 'table' && hasExams && (
+            <ExamTimetableHeader
+              institution={profile.institution}
+              candidate={profile.full_name}
+              academicYear={academicYearFor((nextExam ?? exams[0]).startDate)}
+              paperCount={exams.length}
+            />
+          )}
+
+          {viewMode === 'table' && nextExam ? (
+            <NextExamBar exam={nextExam} />
+          ) : (
           <ExamHeroCard
             exam={nextExam}
             course={nextExam?.courseId ? courseById.get(nextExam.courseId) : undefined}
@@ -223,6 +256,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
             onSeedSample={seedSamples}
             seeding={seeding}
           />
+          )}
 
           {/* Toolbar: hidden until at least one exam exists (the hero card handles the first-run state) */}
           {hasExams && (
@@ -256,6 +290,26 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row">
+              <div role="group" aria-label="Layout" className="glass-strong inline-flex self-start rounded-lg border border-border/50 p-1 sm:self-auto">
+                {([
+                  ['table', 'Table', Table2],
+                  ['cards', 'Cards', LayoutGrid],
+                ] as const).map(([id, label, Icon]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={viewMode === id}
+                    onClick={() => changeViewMode(id)}
+                    className={cn(
+                      'flex h-11 min-w-[44px] touch-manipulation items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9',
+                      viewMode === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
               <Button
                 variant="outline"
                 className="h-11 touch-manipulation"
@@ -282,6 +336,15 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
               </div>
               <p className="text-muted-foreground">{emptyMessage}</p>
             </Card>
+          ) : viewMode === 'table' ? (
+            <ExamTimetable
+              exams={visible}
+              courseById={courseById}
+              now={now}
+              nextExamId={nextExam?.id}
+              onEdit={openEdit}
+              onDelete={setDeleting}
+            />
           ) : (
             <div className="space-y-8">
               {groups.map(group => (
