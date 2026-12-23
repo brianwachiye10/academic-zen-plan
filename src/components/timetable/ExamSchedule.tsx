@@ -219,7 +219,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
         : 'No past exams yet.';
 
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className="min-w-0 space-y-6 md:space-y-8">
       {offline && (
         <Card className="flex items-center gap-3 border-warning/50 bg-warning/10 p-3">
           <WifiOff className="h-[18px] w-[18px] shrink-0 text-warning" aria-hidden="true" />
@@ -260,8 +260,8 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
 
           {/* Toolbar: hidden until at least one exam exists (the hero card handles the first-run state) */}
           {hasExams && (
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <Tabs value={scope} onValueChange={v => setScope(v as ExamScope)}>
                 <TabsList className="grid h-11 w-full grid-cols-2 sm:w-auto">
                   <TabsTrigger value="upcoming" className="h-full touch-manipulation px-4">
@@ -289,7 +289,7 @@ export function ExamSchedule({ courses, refreshKey }: ExamScheduleProps) {
               </Select>
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
               <div role="group" aria-label="Layout" className="glass-strong inline-flex self-start rounded-lg border border-border/50 p-1 sm:self-auto">
                 {([
                   ['table', 'Table', Table2],

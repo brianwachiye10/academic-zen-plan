@@ -1,42 +1,21 @@
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { ReactNode } from "react";
 
 interface PageTransitionProps {
   children: ReactNode;
 }
 
-const pageVariants = {
-  initial: {
-    opacity: 0,
-    y: 8,
-    scale: 0.99,
-  },
-  in: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-  },
-  out: {
-    opacity: 0,
-    y: -8,
-    scale: 0.99,
-  },
-};
-
-const pageTransition = {
-  type: "tween" as const,
-  ease: [0.25, 0.46, 0.45, 0.94] as [number, number, number, number],
-  duration: 0.25,
-};
-
+/**
+ * A very short fade-in only. No slide, scale or fade-out: those made every route change
+ * flash (old page fading out, then a blank beat, then the new page easing in).
+ */
 export const PageTransition = ({ children }: PageTransitionProps) => {
+  const reduceMotion = useReducedMotion();
   return (
     <motion.div
-      initial="initial"
-      animate="in"
-      exit="out"
-      variants={pageVariants}
-      transition={pageTransition}
+      initial={reduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.12, ease: "easeOut" }}
       className="w-full h-full"
     >
       {children}

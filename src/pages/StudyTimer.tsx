@@ -97,7 +97,8 @@ const getIconComponent = (iconName: string) => {
 
 export default function StudyTimer() {
   const { user } = useAuth();
-  // Deep link from an exam card: /study-timer?course=<id>&focus=deep_focus&label=<exam title>
+  // Deep link from an exam card: /study?course=<id>&focus=deep_focus&label=<exam title>
+  // (/study-timer is kept as a redirect to this page.)
   const [searchParams] = useSearchParams();
   const deepLink = useMemo(() => parseTimerDeepLink(searchParams), [searchParams]);
   const deepLinkApplied = useRef(false);

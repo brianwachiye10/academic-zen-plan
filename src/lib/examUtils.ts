@@ -263,10 +263,10 @@ export function buildPlannerHref(exam: Pick<Exam, 'id' | 'courseId'>): string {
   return `/study-planner?exam=${encodeURIComponent(exam.id)}${course}`;
 }
 
-/** Study timer link that opens Deep Focus with the course and exam title pre-selected. */
+/** Study timer link (the timer page is at /study) that opens Deep Focus with the course and exam title pre-selected. */
 export function buildTimerHref(exam: Pick<Exam, 'title' | 'courseId'>): string {
   const course = exam.courseId ? `course=${encodeURIComponent(exam.courseId)}&` : '';
-  return `/study-timer?${course}focus=deep_focus&label=${encodeURIComponent(exam.title)}`;
+  return `/study?${course}focus=deep_focus&label=${encodeURIComponent(exam.title)}`;
 }
 
 /**

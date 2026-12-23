@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { Brain, Pencil, Timer, Trash2 } from 'lucide-react';
@@ -104,7 +105,7 @@ function DesktopTable({ exams, courseById, now, nextExamId, onEdit, onDelete }: 
   const groups = groupExamsByDate(exams);
 
   return (
-    <div className="hidden overflow-hidden rounded-lg border-2 border-primary/70 bg-card shadow-sm md:block">
+    <div className="overflow-hidden rounded-lg border-2 border-primary/70 bg-card shadow-sm">
       <table className="w-full table-fixed border-collapse text-sm">
         <caption className="sr-only">Examination timetable</caption>
         <thead className="bg-primary text-primary-foreground">
@@ -220,11 +221,11 @@ function DesktopTable({ exams, courseById, now, nextExamId, onEdit, onDelete }: 
 }
 
 /** Phone layout: the same timetable as ruled day blocks instead of a wide table. */
-function MobileList({ exams, courseById, now, nextExamId, onEdit, onDelete }: ExamTimetableProps) {
+function MobileList({ exams, courseById, now, nextExamId, onEdit, onDelete, twoColumns }: ExamTimetableProps & { twoColumns?: boolean }) {
   const groups = groupExamsByDate(exams);
 
   return (
-    <div className="space-y-5 md:hidden" data-testid="exam-timetable-list">
+    <div className={cn(twoColumns ? 'grid grid-cols-2 items-start gap-5' : 'space-y-5')} data-testid="exam-timetable-list">
       {groups.map(group => (
         <section key={group.key} aria-label={format(group.date, 'EEEE, d MMMM yyyy')} className="overflow-hidden rounded-lg border-2 border-primary/70 bg-card">
           <h3 className="flex items-baseline justify-between gap-3 bg-primary px-3 py-2 text-primary-foreground">
@@ -283,18 +284,54 @@ function MobileList({ exams, courseById, now, nextExamId, onEdit, onDelete }: Ex
           </ul>
         </section>
       ))}
-      <p className="text-xs text-muted-foreground">
+      <p className={cn('text-xs text-muted-foreground', twoColumns && 'col-span-2')}>
         Report to the hall at least {REPORTING_MINUTES_BEFORE} minutes before each paper and carry a valid student ID.
       </p>
     </div>
   );
 }
 
+/** Narrowest content width at which the full table stays readable (fixed columns need ~690px). */
+export const TABLE_MIN_WIDTH = 900;
+const TWO_COLUMN_MIN_WIDTH = 640;
+
+/** Tracks an element's own width, so the layout follows the space the sidebar leaves, not the screen. */
+function useElementWidth<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [width, setWidth] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWidth(Math.round(el.getBoundingClientRect().width));
+    measure(); // before first paint, so there is no flash of the wrong layout
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+
+  return [ref, width] as const;
+}
+
+/**
+ * Renders the classic table when there is room for it and the compact day-by-day list otherwise.
+ * Chosen from the container's width (not the viewport): with the sidebar open, a 1024px laptop
+ * leaves only ~700px, which is too narrow for the table.
+ */
 export function ExamTimetable(props: ExamTimetableProps) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+
   return (
-    <>
-      <DesktopTable {...props} />
-      <MobileList {...props} />
-    </>
+    <div ref={ref} className="w-full min-w-0">
+      {width === null ? null : width >= TABLE_MIN_WIDTH ? (
+        <DesktopTable {...props} />
+      ) : (
+        <MobileList {...props} twoColumns={width >= TWO_COLUMN_MIN_WIDTH} />
+      )}
+    </div>
   );
 }
